@@ -1,0 +1,109 @@
+# Panduan Instalasi — KIEM, Silsilah Keluarga Besar Kiem
+
+Situs ini terdiri dari dua bagian:
+
+| Bagian | Isi | Tempatnya |
+|---|---|---|
+| **Backend** | `Kode.gs` (diberikan terpisah, tidak ada di ZIP) | Google Apps Script + Google Sheets |
+| **Frontend** | Isi ZIP ini: `index.html`, `css/`, `js/`, `assets/` | GitHub → Vercel / GitHub Pages |
+
+Selama `js/config.js` belum diisi, situs berjalan dalam **mode contoh** (data fiktif). Dengan begitu tampilannya bisa dicoba dulu sebelum backend dipasang.
+
+---
+
+## A. Backend (Google Sheets + Apps Script)
+
+1. Buka <https://sheets.google.com> → **Spreadsheet kosong**, beri nama misalnya **Database KIEM**.
+2. Menu **Ekstensi → Apps Script**. Ganti nama proyek menjadi `KIEM Silsilah`.
+3. Hapus isi `Kode.gs`, tempel **seluruh** isi `Kode.gs` versi terbaru.
+4. Isi nomor HP admin di baris paling atas:
+   ```js
+   const ADMIN_PERTAMA_HP   = '081234567890';   // nomor HP Anda
+   const ADMIN_PERTAMA_NAMA = 'Nama Anda';
+   ```
+5. Simpan (Ctrl+S). Pilih fungsi **`setupAppEnvironment`** → **▶ Jalankan** → **Tinjau izin** → pilih akun → **Lanjutan → Buka (tidak aman) → Izinkan**.
+6. Catat dari **Log eksekusi**:
+   ```
+   🔐 AKUN ADMIN PERTAMA (catat sekarang — PIN hanya tampil sekali)
+      Nomor HP : 081234567890
+      PIN      : 6 angka
+   ```
+   Spreadsheet tadi kini berisi sheet Anggota, Akun, Usulan, Arsip, Pengaturan, Log, Galeri, Agenda, Kehadiran, Kabar, AppConfig. Folder **📁 KIEM — Silsilah Keluarga** dibuat di Drive untuk foto.
+7. **Terapkan → Deployment baru → ⚙️ Aplikasi web** → Jalankan sebagai **Saya**, akses **Siapa saja** → **Terapkan** → salin URL `/exec`.
+8. Uji: buka URL `/exec` di browser → tampil `"message":"API KIEM aktif."`.
+
+> PIN admin hilang → jalankan `resetPinAdminPertama`.
+>
+> Setiap kali `Kode.gs` diubah: **Terapkan → Kelola deployment → ✏️ → Versi: Versi baru → Terapkan**. Jangan pakai "Deployment baru" lagi, karena URL `/exec` akan berganti.
+
+## B. Frontend
+
+1. Ekstrak ZIP. **Folder hasil ekstrak itulah folder repository**: `index.html` harus terlihat langsung di dalamnya.
+2. Buka `js/config.js`, lalu tempel URL `/exec` tadi:
+   ```js
+   window.APP_CONFIG = { GAS_URL: 'https://script.google.com/macros/s/AKfycb.../exec' };
+   ```
+3. Unggah ke GitHub lewat terminal **dari folder itu**:
+   ```bash
+   git init
+   git add .
+   git commit -m "Situs silsilah KIEM"
+   git branch -M main
+   git remote add origin https://github.com/USERNAME/silsilah-kiem.git
+   git push -u origin main
+   ```
+4. Sambungkan repository ke **Vercel** (Add New → Project → pilih repo → Deploy). Bisa juga lewat **GitHub Pages** (Settings → Pages → Branch `main` / root).
+5. Buka situsnya. Pita kuning "Mode contoh" harus sudah hilang. Masuk dengan nomor HP admin dan PIN dari log.
+
+## C. Mengisi data pertama kali
+
+- Setup sudah membuat satu leluhur bernama **Kiem** (ID `A0001`). Buka **Kelola → Anggota → Ubah** untuk melengkapi namanya.
+- Tambahkan anak-anak leluhur lewat **Kelola → Anggota → + Tambah anggota**: pilih Ayah dan/atau Ibu. Pasangan yang menikah masuk keluarga cukup diisi di kolom **Pasangan**.
+- Untuk data yang banyak, Anda juga bisa mengetik langsung di sheet **Anggota**. Gunakan kolom `ayah_id`, `ibu_id`, `pasangan_id` (berisi ID seperti `A0002`; isi beberapa pasangan dengan dipisah koma). Perubahan muncul di situs paling lambat 10 menit kemudian karena cache.
+- Tulis kisah keluarga di **Kelola → Arsip**.
+
+## D. Cara kerja login & usulan
+
+- **Pengunjung tanpa login** hanya melihat nama di pohon dan arsip. Nomor HP, alamat, tanggal lahir, foto, dan catatan hanya terlihat setelah masuk. Kalau ingin pohon pun tertutup, buka **Kelola → Pengaturan → "Hanya keluarga yang masuk"**.
+- **Anggota keluarga** mendaftar sendiri di halaman **Daftar** dengan nomor HP dan PIN buatannya sendiri. Admin menerimanya di **Kelola → Akun Keluarga**.
+- Admin juga bisa **membuat akun** sendiri atau melakukan **Reset PIN**. PIN baru tampil sekali, lengkap dengan tombol untuk mengirimnya lewat WhatsApp.
+- **Usulan data** dari anggota (tambah, perbaiki, hapus) masuk ke **Kelola → Usulan Masuk**. Admin bisa **Setujui**, **Periksa & ubah dulu**, atau **Tolak** dengan alasan. Perubahan yang dibuat admin langsung diterapkan.
+- Setelah 5 kali salah PIN, nomor itu dikunci 15 menit. Sesi login berlaku 30 hari.
+
+## D2. Galeri, Milad, Agenda & Makam (Beranda)
+
+- **Galeri foto kegiatan** → Kelola → Galeri. Unggah foto, beri judul dan lokasi. Pilih **Pilihan utama** agar tampil lebih dulu. Foto **Khusus keluarga** hanya terlihat setelah masuk (bawaan), foto **Semua pengunjung** terlihat oleh siapa saja. Unggah hanya dengan izin orang-orang di foto.
+- **Milad bulan ini** dihitung otomatis dari tanggal lahir anggota yang masih hidup, dalam kalender Masehi, Hijriah, atau Jawa (lengkap dengan weton). Hanya terlihat oleh keluarga yang sudah masuk. Anggota yang tanggal lahirnya hanya berisi tahun tidak ikut tampil.
+- **Agenda haul & pertemuan** → Kelola → Agenda. Agenda terdekat tampil di Beranda. Anggota yang sudah masuk menekan **Saya akan hadir**, dan admin melihat daftar namanya di tab Agenda.
+- **Makam leluhur** → Kelola → Pengaturan, bagian bawah. Isi alamat (kartu tersembunyi selama alamat kosong), tautan Google Maps atau koordinat, serta waktu kunjungan & adab ziarah (satu baris satu poin).
+
+## D3. Kabar, riwayat, unduh pohon (versi 2.2)
+
+- **Kabar keluarga** → Kelola → Kabar: kelahiran, pernikahan, berita duka, kabar gembira, pengumuman. Bawaannya khusus keluarga; pilih "Semua pengunjung" bila boleh dilihat umum.
+- **Riwayat** → Kelola → Riwayat: siapa mengubah apa dan kapan (diambil dari sheet Log).
+- **Unduh/cetak pohon**: di halaman Pohon, tombol paling bawah pada panel kanan. Hasilnya gambar PNG atau cetak/simpan PDF, dengan warna hijau tua atau putih (hemat tinta).
+- **Kebijakan Privasi** ada di kaki halaman (`#/privasi`). Pendaftar baru wajib mencentang persetujuan; waktunya tercatat di kolom `setuju_privasi` sheet Akun (kolom ini ditambahkan otomatis). Isi kebijakan adalah templat umum — sesuaikan bila keluarga punya aturan sendiri, dan konsultasikan dengan ahli hukum bila diperlukan.
+
+## E. Keamanan
+
+- Jangan bagikan spreadsheet database dan jangan menambah editor proyek Apps Script sembarangan. Data dan rahasia sesi tersimpan di sana.
+- Kunci rahasia sesi dibuat otomatis dan disimpan di **Setelan Proyek → Properti skrip**, bukan di kode. Fungsi `rotasiSecretSesi` mengeluarkan semua orang sekaligus bila diperlukan.
+- `js/config.js` hanya berisi URL `/exec`. URL ini memang boleh publik.
+
+## F. Memperbarui situs nanti
+
+**Bila `Kode.gs` ikut berubah** (seperti versi 2.1 dan 2.2):
+1. Buka proyek Apps Script, ganti seluruh isi `Kode.gs` dengan versi baru. Isian `ADMIN_PERTAMA_HP` di baris atas boleh dibiarkan seperti milik Anda.
+2. Simpan. Sheet baru (Galeri, Agenda, Kehadiran, Kabar) dan kolom baru akan dibuat otomatis saat pertama dipakai. Bila ingin langsung terlihat, jalankan `setupAppEnvironment` sekali lagi — aman, data dan PIN lama tidak berubah.
+3. **Terapkan → Kelola deployment → ✏️ → Versi: Versi baru → Terapkan.** URL `/exec` tetap sama.
+
+**Untuk frontend:**
+
+1. Salin file yang berubah ke folder repository. **Jangan timpa `js/config.js`.** Naikkan nomor versi di `js/versi.js`; nama pencipta yang tampil di kaki halaman juga diatur di file ini.
+2. Jalankan:
+   ```bash
+   git add .
+   git commit -m "Perbarui situs"
+   git push
+   ```
+3. Buka situs, lalu tekan **Ctrl+Shift+R** (muat ulang paksa).

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KIEM — Silsilah Keluarga Besar Kiem</title>
+  <meta name="claude:search" content="Situs silsilah keluarga besar Kiem dengan pohon keturunan interaktif, daftar keluarga, garis keturunan, cek hubungan kekerabatan, dan arsip sejarah. Bernuansa hijau tua dan emas dengan pola geometris hijau transparan dan logo bagan emas. Anggota masuk dengan nomor HP dan PIN, bisa mengusulkan data yang disetujui admin. Mirip portal genealogi keluarga atau family tree.">
+  <meta name="description" content="Rumah digital keluarga besar Kiem: pohon silsilah, daftar keluarga, garis keturunan, dan arsip sejarah.">
+  <meta name="author" content="Ifrah Hamim">
+  <meta name="generator" content="KIEM v2.2.2">
+  <meta name="theme-color" content="#0B221C">
+  <meta property="og:title" content="KIEM — Silsilah Keluarga Besar Kiem">
+  <meta property="og:description" content="Telusuri pohon silsilah, daftar keluarga, garis keturunan, dan arsip sejarah keluarga besar Kiem.">
+  <meta property="og:image" content="assets/logo.png">
+  <meta property="og:locale" content="id_ID">
+  <link rel="icon" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="latar" aria-hidden="true"></div>
+
+  <header class="kepala">
+    <a href="#/" class="merek" aria-label="Beranda KIEM">
+      <img src="assets/logo.png" alt="" class="merek-logo" width="40" height="40">
+      <span class="merek-teks">
+        <strong id="namaSitus">KIEM</strong>
+        <small id="subjudulSitus">Silsilah Keluarga Besar Kiem</small>
+      </span>
+    </a>
+    <nav class="menu" id="menu" aria-label="Menu utama"></nav>
+    <div class="kepala-kanan" id="kepalaKanan"></div>
+  </header>
+
+  <div class="pita-demo" id="pitaDemo" hidden>
+    Mode contoh — data di bawah ini fiktif. Hubungkan ke Google Sheets lewat <code>js/config.js</code>.
+  </div>
+
+  <main id="halaman" tabindex="-1"></main>
+
+  <footer class="kaki" id="kaki">
+    <div class="ornamen-pita" aria-hidden="true"></div>
+    <div class="kaki-isi">
+      <img src="assets/logo.png" alt="" width="44" height="44">
+      <p><strong>KIEM</strong> · Merawat ingatan, menyambung persaudaraan.</p>
+      <p class="kaki-kecil" id="kakiKontak"></p>
+      <p class="kaki-kecil"><a href="#/privasi">Kebijakan Privasi</a> · <a href="#/kabar">Kabar Keluarga</a></p>
+      <p class="kaki-versi" id="kakiVersi"></p>
+    </div>
+  </footer>
+
+  <nav class="navbawah" id="navBawah" aria-label="Menu utama ponsel"></nav>
+
+  <aside class="profil" id="profil" hidden aria-modal="true" role="dialog" aria-labelledby="profilNama">
+    <div class="profil-tirai" data-tutup></div>
+    <div class="profil-panel" id="profilPanel"></div>
+  </aside>
+
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-tirai" data-tutup-modal></div>
+    <div class="modal-kotak" id="modalKotak"></div>
+  </div>
+
+  <div class="notif" id="notif" role="status" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/versi.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/silsilah.js"></script>
+  <script src="js/pohon.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/kartu.js"></script>
+  <script src="js/ekspor.js"></script>
+  <script src="js/kelola.js"></script>
+</body>
+</html>

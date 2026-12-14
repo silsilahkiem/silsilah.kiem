@@ -1,0 +1,430 @@
+/**
+ * MODE CONTOH — data fiktif + server tiruan di browser.
+ * Dipakai otomatis selama GAS_URL di js/config.js belum diisi.
+ * Perilakunya meniru Kode.gs supaya semua menu bisa dicoba.
+ */
+(function () {
+  'use strict';
+
+  // ---------- Pembangkit data contoh (deterministik) ----------
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  const R = rng(20261214);
+  const pilih = (a) => a[Math.floor(R() * a.length)];
+  const antara = (a, b) => a + Math.floor(R() * (b - a + 1));
+
+  const LK = ['Ahmad', 'Abdullah', 'Hasan', 'Husein', 'Umar', 'Usman', 'Ali', 'Yusuf', 'Ibrahim', 'Ismail', 'Rahman', 'Rizal', 'Fikri', 'Arif', 'Bayu',
+    'Dimas', 'Fajar', 'Hendra', 'Irfan', 'Jamal', 'Lukman', 'Malik', 'Nasir', 'Rafi', 'Salim', 'Taufik', 'Wahyu', 'Yahya', 'Zaki', 'Faris', 'Haikal',
+    'Rayyan', 'Daffa', 'Alif', 'Bilal', 'Hamzah', 'Idris', 'Karim', 'Musa', 'Sofyan'];
+  const PR = ['Aminah', 'Fatimah', 'Khadijah', 'Aisyah', 'Maryam', 'Halimah', 'Salmah', 'Rukiah', 'Nurlela', 'Sarifah', 'Hasnah', 'Zainab', 'Rahmawati',
+    'Dewi', 'Fitri', 'Indah', 'Kartika', 'Lestari', 'Mutiara', 'Nadia', 'Putri', 'Rina', 'Sari', 'Tiara', 'Wulan', 'Yulia', 'Zahra', 'Alya', 'Naila',
+    'Keisha', 'Aira', 'Hafsah', 'Laila', 'Nurul', 'Safira'];
+  const BELAKANG = ['Abdullah', 'Rahman', 'Hasan', 'Salim', 'Umar', 'Yusuf', 'Hamid', 'Latif', 'Karim', 'Syukur', 'Majid', 'Hakim', 'Saleh', 'Ridwan'];
+  const KOTA = ['Ternate', 'Tidore', 'Sofifi', 'Manado', 'Makassar', 'Ambon', 'Jakarta', 'Surabaya', 'Bitung', 'Tobelo'];
+
+  const anggota = [];
+  let nomor = 0;
+  const idBaru = () => 'A' + String(++nomor).padStart(4, '0');
+  const tgl = (th) => th + '-' + String(antara(1, 12)).padStart(2, '0') + '-' + String(antara(1, 28)).padStart(2, '0');
+  let hpUrut = 100;
+
+  function orang(jk, gen, ayah, ibu, anakKe) {
+    const th = [1895, 1925, 1952, 1978, 1999, 2019][gen - 1] + antara(-4, 6);
+    const nama = (jk === 'L' ? pilih(LK) : pilih(PR)) + ' ' + pilih(BELAKANG);
+    const usia = 2026 - th;
+    const wafat = th < 1935 || (th < 1960 && R() < 0.5) || (th < 1975 && R() < 0.1);
+    const o = {
+      id: idBaru(), nama: nama, panggilan: '', jk: jk, ayah_id: ayah || '', ibu_id: ibu || '', pasangan_id: '', anak_ke: anakKe ? String(anakKe) : '',
+      status: wafat ? 'Wafat' : 'Hidup', tempat_lahir: pilih(KOTA), tgl_lahir: tgl(th), tgl_wafat: wafat ? String(Math.min(2025, th + antara(55, 88))) : '',
+      no_hp: !wafat && usia >= 17 ? '0812' + String(48000000 + (hpUrut += 7919)).slice(-8) : '', alamat: !wafat && usia >= 17 ? 'Kel. ' + pilih(['Gamalama', 'Kalumpang', 'Bastiong', 'Santiong', 'Toboko', 'Kayu Merah']) + ', ' + pilih(KOTA) : '',
+      foto_url: '', catatan: '', diubah: '2026-12-01 09:00', _th: th
+    };
+    anggota.push(o);
+    return o;
+  }
+  function nikahkan(a, b) { a.pasangan_id = b.id; b.pasangan_id = a.id; }
+
+  const leluhur = orang('L', 1);
+  leluhur.nama = 'Kiem'; leluhur.status = 'Wafat'; leluhur.tgl_wafat = '1968';
+  leluhur.catatan = 'Leluhur pangkal silsilah keluarga besar Kiem. (Data contoh)';
+  const nenek = orang('P', 1); nenek.nama = 'Siti Aminah'; nenek.status = 'Wafat'; nenek.tgl_wafat = '1974';
+  nikahkan(leluhur, nenek);
+
+  const target = { 2: [5, 5], 3: [2, 4], 4: [1, 3], 5: [0, 3], 6: [0, 2] };
+  let gelombang = [[leluhur, nenek]];
+  for (let g = 2; g <= 6; g++) {
+    const berikut = [];
+    gelombang.forEach(function (ps) {
+      const [ay, ib] = ps[0].jk === 'L' ? ps : [ps[1], ps[0]];
+      const n = antara(target[g][0], target[g][1]);
+      for (let k = 1; k <= n; k++) {
+        const jk = R() < 0.5 ? 'L' : 'P';
+        const anak = orang(jk, g, ay.id, ib.id, k);
+        const cukupUmur = 2026 - anak._th >= 24;
+        if (g <= 5 && cukupUmur && R() < 0.88) {
+          const ps2 = orang(jk === 'L' ? 'P' : 'L', g);
+          ps2.catatan = ''; ps2.anak_ke = '';
+          if (anak.status === 'Wafat' && R() < 0.6) { ps2.status = 'Wafat'; ps2.tgl_wafat = String(Number(anak.tgl_wafat) + antara(-6, 6)); ps2.no_hp = ''; ps2.alamat = ''; }
+          nikahkan(anak, ps2);
+          berikut.push([anak, ps2]);
+        }
+      }
+    });
+    gelombang = berikut;
+  }
+  anggota.forEach(function (o) { delete o._th; });
+
+  // Akun contoh dihubungkan ke anggota generasi 4 yang masih hidup
+  const hidupDenganHp = anggota.filter(function (o) { return o.no_hp && o.ayah_id; });
+  const adminOrang = hidupDenganHp[3] || anggota[2];
+  const anggotaOrang = hidupDenganHp[12] || anggota[3];
+  adminOrang.no_hp = '081200000001';
+  anggotaOrang.no_hp = '081200000002';
+
+  const akun = [
+    { no_hp: '081200000001', nama: adminOrang.nama + ' (Admin)', peran: 'admin', status: 'aktif', pin: '246810', anggota_id: adminOrang.id, keterangan: 'Admin contoh', dibuat: '2026-12-01 08:00', login_terakhir: '' },
+    { no_hp: '081200000002', nama: anggotaOrang.nama, peran: 'anggota', status: 'aktif', pin: '135790', anggota_id: anggotaOrang.id, keterangan: '', dibuat: '2026-12-02 10:15', login_terakhir: '' },
+    { no_hp: '081355551234', nama: 'Nadia Rahman', peran: 'anggota', status: 'menunggu', pin: '908172', anggota_id: '', keterangan: 'Cucu dari ' + anggota[2].nama + ', tinggal di Manado', dibuat: '2026-12-10 19:40', login_terakhir: '' }
+  ];
+
+  const calonAyah = anggota.filter(function (o) { return o.jk === 'L' && o.pasangan_id && o.status === 'Hidup'; })[2] || anggota[2];
+  const usulan = [
+    { id: 'U2612100001', tanggal: '2026-12-10 20:11', no_hp: '081200000002', nama_pengusul: anggotaOrang.nama, jenis: 'tambah', target_id: '',
+      data: { nama: 'Muhammad Alfatih', jk: 'L', ayah_id: calonAyah.id, ibu_id: calonAyah.pasangan_id, status: 'Hidup', tgl_lahir: '2026-11-02', tempat_lahir: 'Ternate', catatan: 'Lahir di RSUD Chasan Boesoirie' },
+      keterangan: 'Anak baru lahir bulan lalu', status: 'menunggu', catatan_admin: '', diproses_oleh: '', diproses_tgl: '', hasil_id: '' },
+    { id: 'U2612110002', tanggal: '2026-12-11 07:30', no_hp: '081200000002', nama_pengusul: anggotaOrang.nama, jenis: 'ubah', target_id: anggotaOrang.id,
+      data: { alamat: 'Jl. Pahlawan Revolusi No. 12, Ternate' }, keterangan: 'Pindah rumah', status: 'menunggu', catatan_admin: '', diproses_oleh: '', diproses_tgl: '', hasil_id: '' }
+  ];
+
+  const arsip = [
+    { id: 'R0001', judul: 'Awal Mula Keluarga Kiem', tahun: '± 1920', kategori: 'Sejarah', gambar_url: '', urutan: '1', tampil: 'ya',
+      isi: 'Tulisan ini adalah contoh. Di sini keluarga dapat menuliskan kisah leluhur Kiem: dari mana beliau berasal, bagaimana perjalanannya hingga menetap, dan siapa saja yang menemani perjuangannya.\n\nAdmin dapat mengganti tulisan ini dari menu Kelola → Arsip, lengkap dengan foto lama yang sudah dipindai.' },
+    { id: 'R0002', judul: 'Rumah Tua di Tepi Pantai', tahun: '1950-an', kategori: 'Tempat', gambar_url: '', urutan: '2', tampil: 'ya',
+      isi: 'Contoh arsip tentang rumah keluarga: tempat anak-anak Kiem dibesarkan dan berkumpul setiap Lebaran. Ceritakan siapa yang pernah tinggal di sana dan kenangan apa yang paling diingat.' }
+  ];
+
+  const pengaturan = {
+    nama_situs: 'KIEM', subjudul: 'Silsilah Keluarga Besar Kiem',
+    sambutan: 'Selamat datang di rumah digital keluarga besar Kiem. Di sini kita mencatat, merawat, dan menyambung tali persaudaraan dari generasi ke generasi.',
+    leluhur_id: 'A0001', pohon_publik: 'ya', kontak_admin: '081200000001',
+    leluhur_asal: 'Tidore, Maluku Utara (contoh)', leluhur_tahun: '± 1895 – 1968', leluhur_foto: '',
+    leluhur_kisah: 'Tulisan ini adalah contoh. Kiem dikenal keluarga sebagai sosok yang tekun, ramah kepada tetangga, dan gemar merantau. Bersama istrinya, Siti Aminah, beliau membangun rumah keluarga yang kelak menjadi tempat berkumpul anak cucu setiap Lebaran. Anak-anaknya kemudian merantau ke berbagai kota, namun selalu pulang untuk ziarah dan halalbihalal bersama.\n\nAdmin dapat mengganti kisah ini dari menu Kelola → Pengaturan → Profil leluhur: ceritakan asal-usul, perjalanan hidup, dan nilai-nilai yang beliau wariskan kepada keturunannya.',
+    makam_judul: 'Makam Leluhur Keluarga Kiem',
+    makam_alamat: 'Kompleks Pemakaman Umum Kel. Contoh, Kota Ternate, Maluku Utara (alamat contoh)',
+    makam_maps: '0.7893,127.3772',
+    makam_info: 'Keluarga dapat berziarah sewaktu-waktu sesuai kelonggaran masing-masing.\nBerbusana sopan, menjaga ketenangan serta kebersihan area makam.\nBerkoordinasi dengan pengurus makam bila datang dalam rombongan besar.'
+  };
+
+  // Galeri, agenda & kehadiran contoh
+  const hariIni = new Date();
+  const tglNanti = (hari) => { const d = new Date(hariIni.getFullYear(), hariIni.getMonth(), hariIni.getDate() + hari); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  const galeri = [
+    { id: 'G1', judul: 'Halalbihalal Akbar Keluarga', lokasi: 'Rumah keluarga, Ternate', tanggal: '2019-06-09', gambar_url: '', keterangan: 'Contoh album pertemuan keluarga besar: berapa yang hadir, di mana diadakan, dan foto bersama dari lima generasi. Admin mengunggah foto asli dari menu Kelola → Galeri.', unggulan: 'ya', urutan: '1', akses: 'publik', tampil: 'ya' },
+    { id: 'G2', judul: 'Pertemuan Bulanan', lokasi: 'Kediaman keluarga di Tidore', tanggal: '2026-10-12', gambar_url: '', keterangan: 'Contoh album pertemuan rutin keluarga setiap bulan.', unggulan: 'ya', urutan: '2', akses: 'publik', tampil: 'ya' },
+    { id: 'G3', judul: 'Ziarah Bersama', lokasi: 'Makam leluhur', tanggal: '2026-03-01', gambar_url: '', keterangan: 'Contoh album ziarah bersama ke makam leluhur sebelum Ramadan.', unggulan: 'tidak', urutan: '3', akses: 'keluarga', tampil: 'ya' },
+    { id: 'G4', judul: 'Syukuran Pernikahan', lokasi: 'Gedung serbaguna, Ternate', tanggal: '2025-08-17', gambar_url: '', keterangan: 'Contoh album syukuran pernikahan salah satu cucu keluarga.', unggulan: 'tidak', urutan: '4', akses: 'keluarga', tampil: 'ya' }
+  ];
+  const agenda = [
+    { id: 'J1', jenis: 'Agenda Keluarga', judul: 'Pertemuan Keluarga Akhir Tahun', tanggal: tglNanti(11), jam: '13.00 – selesai', lokasi: 'Rumah keluarga, Kel. Contoh, Kota Ternate (alamat contoh)', maps_url: '', isi: 'Silaturahmi akhir tahun, doa bersama untuk leluhur, dan pembahasan rencana halalbihalal tahun depan.\nMohon konfirmasi kehadiran agar tuan rumah dapat menyiapkan hidangan.', akses: 'publik', tampil: 'ya' },
+    { id: 'J2', jenis: 'Haul', judul: 'Haul Leluhur Kiem', tanggal: tglNanti(40), jam: '19.30 WIT', lokasi: 'Masjid dekat rumah keluarga (contoh)', maps_url: '', isi: 'Tahlil dan doa bersama memperingati wafatnya leluhur keluarga.', akses: 'publik', tampil: 'ya' }
+  ];
+  const kehadiran = [
+    { agenda_id: 'J1', no_hp: '081355550001', nama: anggota[5].nama },
+    { agenda_id: 'J1', no_hp: '081355550002', nama: anggota[9].nama }
+  ];
+  // Beberapa anggota wafat pada bulan Hijriah yang sama dengan bulan ini (agar kartu Haul terisi)
+  const pad2 = (n) => String(n).padStart(2, '0');
+  anggota.filter((o) => o.status === 'Wafat').slice(0, 4).forEach((o, i) => {
+    const th = Number(String(o.tgl_wafat).slice(0, 4)) || (1975 + i * 9);
+    // tanggal Masehi di tahun itu yang jatuh pada bulan Hijriah yang sama dengan hari ini (geser 354 hari per tahun Hijriah)
+    const selisihTahunH = Math.round((hariIni.getFullYear() - th) * 365.2425 / 354.367);
+    let d = new Date(hariIni.getTime() - selisihTahunH * 354.367 * 864e5 + (i * 4 - 6) * 864e5);
+    try {   // pastikan jatuh di bulan Hijriah yang sama dengan hari ini
+      const f = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric' });
+      const target = f.format(hariIni);
+      for (let k = 0; k < 60 && f.format(d) !== target; k++) d = new Date(d.getTime() + (k % 2 ? -k : k) * 864e5);
+    } catch (e) {}
+    o.tgl_wafat = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  });
+  const kabar = [
+    { id: 'K1', jenis: 'Kelahiran', judul: 'Selamat datang, anggota keluarga baru!', isi: 'Contoh kabar: telah lahir cucu keluarga besar Kiem dengan selamat. Semoga menjadi anak yang saleh dan berbakti.', tanggal: tglNanti(-5), anggota_id: '', gambar_url: '', akses: 'keluarga', tampil: 'ya', dibuat_oleh: 'Admin Contoh' },
+    { id: 'K2', jenis: 'Pernikahan', judul: 'Akad nikah di keluarga cabang ketiga', isi: 'Contoh kabar pernikahan. Mohon doa restu keluarga besar.', tanggal: tglNanti(-19), anggota_id: '', gambar_url: '', akses: 'publik', tampil: 'ya', dibuat_oleh: 'Admin Contoh' },
+    { id: 'K3', jenis: 'Pengumuman', judul: 'Iuran kas keluarga untuk perbaikan makam', isi: 'Contoh pengumuman. Rincian dapat ditanyakan kepada bendahara keluarga.', tanggal: tglNanti(-33), anggota_id: '', gambar_url: '', akses: 'keluarga', tampil: 'ya', dibuat_oleh: 'Admin Contoh' }
+  ];
+  const log = [];
+  const catat = (akun, aksi, detail) => log.push({ waktu: sekarang(), no_hp: akun ? akun.no_hp : '', nama: akun ? akun.nama : '', aksi: aksi, detail: detail || '' });
+  [['2026-12-01 08:00', 'ANGGOTA_TAMBAH', 'A0150'], ['2026-12-02 10:15', 'AKUN_UBAH', '081200000002 anggota/aktif'], ['2026-12-05 19:30', 'ARSIP_TAMBAH', 'R0002'], ['2026-12-10 20:11', 'USULAN', 'tambah']]
+    .forEach((x, i) => log.push({ waktu: x[0], no_hp: i === 3 ? '081200000002' : '081200000001', nama: i === 3 ? 'Anggota Contoh' : 'Admin Contoh', aksi: x[1], detail: x[2] }));
+
+  // Beberapa anggota berulang tahun bulan ini (agar kartu Milad terisi)
+  anggota.filter((o) => o.status === 'Hidup' && o.tgl_lahir).slice(4, 9).forEach((o, i) => {
+    const p = (n) => String(n).padStart(2, '0');
+    o.tgl_lahir = o.tgl_lahir.slice(0, 4) + '-' + p(hariIni.getMonth() + 1) + '-' + p(Math.min(28, 3 + i * 6));
+  });
+
+  // ---------- Server tiruan ----------
+  const PRIVAT = ['tempat_lahir', 'tgl_lahir', 'no_hp', 'alamat', 'foto_url', 'catatan'];
+  const ISIAN = ['nama', 'panggilan', 'jk', 'ayah_id', 'ibu_id', 'pasangan_id', 'anak_ke', 'status', 'tempat_lahir', 'tgl_lahir', 'tgl_wafat', 'no_hp', 'alamat', 'foto_url', 'catatan'];
+  const salin = (o) => JSON.parse(JSON.stringify(o));
+  const ok = (data, message) => ({ success: true, data: data || {}, message: message });
+  const gagal = (message, code) => ({ success: false, message: message, code: code });
+  const sekarang = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+  const normHp = (v) => { let s = String(v || '').replace(/\D/g, ''); if (s.indexOf('62') === 0) s = '0' + s.slice(2); else if (s.indexOf('8') === 0) s = '0' + s; return s; };
+  const hpValid = (h) => /^08\d{7,12}$/.test(h);
+  const ids = (v) => String(v || '').split(/[,;\s]+/).filter(Boolean);
+  const cari = (id) => anggota.find((a) => a.id === id);
+  const me = (a) => ({ no_hp: a.no_hp, nama: a.nama, peran: a.peran, anggota_id: a.anggota_id || '' });
+
+  function saring(d) {
+    const o = {};
+    ISIAN.forEach(function (k) {
+      if (d[k] === undefined || d[k] === null) return;
+      let v = String(d[k]).trim();
+      if (k === 'no_hp') v = v ? normHp(v) : '';
+      if (k === 'jk') v = v.toUpperCase().slice(0, 1);
+      if (k === 'status') v = /wafat|meninggal/i.test(v) ? 'Wafat' : 'Hidup';
+      if (k === 'pasangan_id') v = ids(v).join(',');
+      o[k] = v;
+    });
+    return o;
+  }
+  function periksa(jenis, t, d) {
+    const ada = (id) => !id || !!cari(id);
+    if (jenis !== 'tambah' && !cari(t)) return 'Anggota yang dituju tidak ditemukan.';
+    if (jenis === 'hapus') return anggota.some((a) => a.ayah_id === t || a.ibu_id === t) ? 'Anggota ini masih punya anak di silsilah. Hapus atau pindahkan anaknya terlebih dahulu.' : '';
+    if (jenis === 'tambah' && !d.nama) return 'Nama wajib diisi.';
+    if (!ada(d.ayah_id) || !ada(d.ibu_id)) return 'Orang tua yang dipilih tidak ditemukan.';
+    if (ids(d.pasangan_id).some((p) => !ada(p))) return 'Pasangan yang dipilih tidak ditemukan.';
+    if (jenis === 'tambah' && !d.ayah_id && !d.ibu_id && !ids(d.pasangan_id).length) return 'Pilih hubungan: anak dari siapa, atau pasangan dari siapa.';
+    if (t && (d.ayah_id === t || d.ibu_id === t || ids(d.pasangan_id).indexOf(t) > -1)) return 'Hubungan tidak boleh menunjuk dirinya sendiri.';
+    return '';
+  }
+  function aturPasangan(idO, idP, tambah) {
+    const o = cari(idO); if (!o) return;
+    let l = ids(o.pasangan_id);
+    if (tambah && l.indexOf(idP) === -1) l.push(idP);
+    if (!tambah) l = l.filter((x) => x !== idP);
+    o.pasangan_id = l.join(',');
+  }
+  function terapkan(jenis, t, d) {
+    if (jenis === 'hapus') {
+      ids(cari(t).pasangan_id).forEach((p) => aturPasangan(p, t, false));
+      anggota.splice(anggota.findIndex((a) => a.id === t), 1);
+      return t;
+    }
+    if (jenis === 'tambah') {
+      let maks = 0; anggota.forEach((a) => { const m = /^A(\d+)$/.exec(a.id); if (m) maks = Math.max(maks, +m[1]); });
+      const o = { id: 'A' + String(maks + 1).padStart(4, '0'), status: 'Hidup', diubah: sekarang() };
+      ISIAN.forEach((k) => { o[k] = d[k] !== undefined ? d[k] : (o[k] || ''); });
+      anggota.push(o);
+      ids(o.pasangan_id).forEach((p) => aturPasangan(p, o.id, true));
+      return o.id;
+    }
+    const o = cari(t), sebelum = ids(o.pasangan_id);
+    ISIAN.forEach((k) => { if (d[k] !== undefined) o[k] = d[k]; });
+    o.diubah = sekarang();
+    if (d.pasangan_id !== undefined) {
+      const sesudah = ids(d.pasangan_id);
+      sesudah.forEach((p) => { if (sebelum.indexOf(p) === -1) aturPasangan(p, t, true); });
+      sebelum.forEach((p) => { if (sesudah.indexOf(p) === -1) aturPasangan(p, t, false); });
+    }
+    return t;
+  }
+  const pinAcak = () => String(Math.floor(100000 + Math.random() * 899999));
+
+  const H = {
+    'data.muat': function (ctx) {
+      const login = !!ctx.akun, wajib = pengaturan.pohon_publik === 'tidak', admin = login && ctx.akun.peran === 'admin';
+      let a = salin(anggota);
+      if (!login) a = wajib ? [] : a.map((o) => { PRIVAT.forEach((k) => delete o[k]); return o; });
+      const terlihat = (x) => admin || x.tampil !== 'tidak';
+      const boleh = (x) => login || x.akses === 'publik';
+      const ag = salin(agenda.filter(terlihat).filter(boleh)).map((x) => {
+        const h = kehadiran.filter((k) => k.agenda_id === x.id);
+        x.hadir = h.length;
+        if (login) { x.saya_hadir = h.some((k) => k.no_hp === ctx.akun.no_hp); x.daftar_hadir = h.map((k) => k.nama); }
+        return x;
+      }).sort((p, q) => p.tanggal.localeCompare(q.tanggal));
+      const kosong = !login && wajib;
+      const kb = salin(kabar.filter(terlihat).filter(boleh)).sort((p, q) => q.tanggal.localeCompare(p.tanggal));
+      return ok({ kabar: kosong ? [] : kb, pengaturan: salin(pengaturan), anggota: a, arsip: kosong ? [] : salin(arsip.filter(terlihat)),
+        galeri: kosong ? [] : salin(galeri.filter(terlihat).filter(boleh)).sort((p, q) => (+p.urutan || 999) - (+q.urutan || 999)),
+        agenda: kosong ? [] : ag,
+        jumlahGaleriKeluarga: login ? 0 : galeri.filter((x) => x.tampil !== 'tidak' && x.akses !== 'publik').length,
+        me: login ? me(ctx.akun) : null, perluLogin: kosong });
+    },
+    'agenda.hadir': function (ctx, d) {
+      const x = agenda.find((g) => g.id === d.agenda_id); if (!x) return gagal('Agenda tidak ditemukan.');
+      const i = kehadiran.findIndex((k) => k.agenda_id === x.id && k.no_hp === ctx.akun.no_hp);
+      if (d.hadir) {
+        if (i > -1) return ok({}, 'Kehadiran Anda sudah tercatat.');
+        const p = cari(ctx.akun.anggota_id);
+        kehadiran.push({ agenda_id: x.id, no_hp: ctx.akun.no_hp, nama: p ? p.nama : ctx.akun.nama });
+        return ok({}, 'Terima kasih, kehadiran Anda tercatat.');
+      }
+      if (i > -1) kehadiran.splice(i, 1);
+      return ok({}, 'Konfirmasi kehadiran dibatalkan.');
+    },
+    'galeri.simpan': function (ctx, d) {
+      if (String(d.judul || '').trim().length < 3) return gagal('Judul foto wajib diisi.');
+      if (!d.gambar_url) return gagal('Unggah foto atau isi tautan gambar (https://).');
+      const o = { judul: d.judul, lokasi: d.lokasi || '', tanggal: d.tanggal || '', gambar_url: d.gambar_url, keterangan: d.keterangan || '', unggulan: d.unggulan === 'ya' ? 'ya' : 'tidak', urutan: d.urutan || '', akses: d.akses === 'publik' ? 'publik' : 'keluarga', tampil: d.tampil === 'tidak' ? 'tidak' : 'ya' };
+      if (d.id) { Object.assign(galeri.find((x) => x.id === d.id), o); return ok({ id: d.id }, 'Foto diperbarui.'); }
+      o.id = 'G' + Date.now(); galeri.push(o); return ok({ id: o.id }, 'Foto ditambahkan ke galeri.');
+    },
+    'galeri.hapus': function (ctx, d) { const i = galeri.findIndex((x) => x.id === d.id); if (i > -1) galeri.splice(i, 1); return ok({}, 'Foto dihapus dari galeri.'); },
+    'agenda.simpan': function (ctx, d) {
+      if (String(d.judul || '').trim().length < 3) return gagal('Judul agenda wajib diisi.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(d.tanggal || ''))) return gagal('Tanggal agenda wajib diisi.');
+      const o = { jenis: d.jenis || 'Agenda Keluarga', judul: d.judul, tanggal: d.tanggal, jam: d.jam || '', lokasi: d.lokasi || '', maps_url: d.maps_url || '', isi: d.isi || '', akses: d.akses === 'keluarga' ? 'keluarga' : 'publik', tampil: d.tampil === 'tidak' ? 'tidak' : 'ya' };
+      if (d.id) { Object.assign(agenda.find((x) => x.id === d.id), o); return ok({ id: d.id }, 'Agenda diperbarui.'); }
+      o.id = 'J' + Date.now(); agenda.push(o); return ok({ id: o.id }, 'Agenda ditambahkan.');
+    },
+    'kabar.simpan': function (ctx, d) {
+      if (String(d.judul || '').trim().length < 3) return gagal('Judul kabar wajib diisi.');
+      const o = { jenis: d.jenis || 'Pengumuman', judul: d.judul, isi: d.isi || '', tanggal: /^\d{4}-\d{2}-\d{2}$/.test(d.tanggal || '') ? d.tanggal : tglNanti(0), anggota_id: d.anggota_id || '', gambar_url: d.gambar_url || '', akses: d.akses === 'publik' ? 'publik' : 'keluarga', tampil: d.tampil === 'tidak' ? 'tidak' : 'ya', dibuat_oleh: ctx.akun.nama };
+      if (d.id) { Object.assign(kabar.find((x) => x.id === d.id), o); catat(ctx.akun, 'KABAR_UBAH', d.id); return ok({ id: d.id }, 'Kabar diperbarui.'); }
+      o.id = 'K' + Date.now(); kabar.push(o); catat(ctx.akun, 'KABAR_TAMBAH', o.id + ' ' + o.judul); return ok({ id: o.id }, 'Kabar diterbitkan.');
+    },
+    'kabar.hapus': function (ctx, d) { const i = kabar.findIndex((x) => x.id === d.id); if (i > -1) kabar.splice(i, 1); catat(ctx.akun, 'KABAR_HAPUS', d.id); return ok({}, 'Kabar dihapus.'); },
+    'log.daftar': () => ok({ log: salin(log).reverse() }),
+    'agenda.hapus': function (ctx, d) {
+      const i = agenda.findIndex((x) => x.id === d.id); if (i > -1) agenda.splice(i, 1);
+      for (let k = kehadiran.length - 1; k >= 0; k--) if (kehadiran[k].agenda_id === d.id) kehadiran.splice(k, 1);
+      return ok({}, 'Agenda dihapus.');
+    },
+    'auth.masuk': function (ctx, d) {
+      const hp = normHp(d.hp);
+      if (!hpValid(hp)) return gagal('Nomor HP tidak valid. Contoh: 081234567890');
+      const a = akun.find((x) => x.no_hp === hp);
+      if (!a || a.pin !== String(d.pin || '')) return gagal('Nomor HP atau PIN salah.');
+      if (a.status === 'menunggu') return gagal('Pendaftaran Anda masih menunggu persetujuan admin keluarga.');
+      if (a.status !== 'aktif') return gagal('Akun Anda sedang tidak aktif. Hubungi admin keluarga.');
+      a.login_terakhir = sekarang(); catat(a, 'MASUK', '');
+      return ok({ token: 'demo:' + hp, me: me(a) }, 'Selamat datang, ' + a.nama + '!');
+    },
+    'auth.daftar': function (ctx, d) {
+      const hp = normHp(d.hp), nama = String(d.nama || '').trim(), pin = String(d.pin || '');
+      if (nama.length < 3) return gagal('Nama lengkap wajib diisi.');
+      if (!hpValid(hp)) return gagal('Nomor HP tidak valid. Contoh: 081234567890');
+      if (!/^\d{6}$/.test(pin)) return gagal('PIN harus 6 angka.');
+      if (/^(\d)\1{5}$/.test(pin) || pin === '123456' || pin === '654321') return gagal('PIN terlalu mudah ditebak. Pilih 6 angka lain.');
+      if (d.setuju !== true) return gagal('Mohon baca dan setujui Kebijakan Privasi terlebih dahulu.');
+      const ada = akun.find((x) => x.no_hp === hp);
+      if (ada) return gagal(ada.status === 'menunggu' ? 'Nomor ini sudah mendaftar dan sedang menunggu persetujuan admin.' : 'Nomor ini sudah terdaftar. Silakan masuk.');
+      akun.push({ no_hp: hp, nama: nama, peran: 'anggota', status: 'menunggu', pin: pin, anggota_id: d.anggota_id || '', keterangan: d.keterangan || '', dibuat: sekarang(), login_terakhir: '' });
+      return ok({}, 'Pendaftaran terkirim. Admin keluarga akan memeriksa, lalu Anda bisa masuk dengan nomor HP dan PIN tadi.');
+    },
+    'auth.saya': (ctx) => ok({ me: me(ctx.akun) }),
+    'auth.gantiPin': function (ctx, d) {
+      if (ctx.akun.pin !== String(d.pinLama)) return gagal('PIN lama salah.');
+      if (!/^\d{6}$/.test(String(d.pinBaru))) return gagal('PIN baru harus 6 angka.');
+      ctx.akun.pin = String(d.pinBaru);
+      return ok({}, 'PIN berhasil diganti.');
+    },
+    'usulan.kirim': function (ctx, d) {
+      const jenis = d.jenis, data = jenis === 'hapus' ? {} : saring(d.data || {}), t = d.target_id || '';
+      if (['tambah', 'ubah', 'hapus'].indexOf(jenis) === -1) return gagal('Jenis usulan tidak dikenal.');
+      const c = periksa(jenis, t, data); if (c) return gagal(c);
+      const u = { id: 'U' + Date.now(), tanggal: sekarang(), no_hp: ctx.akun.no_hp, nama_pengusul: ctx.akun.nama, jenis: jenis, target_id: t, data: data,
+        keterangan: d.keterangan || '', status: 'menunggu', catatan_admin: '', diproses_oleh: '', diproses_tgl: '', hasil_id: '' };
+      if (ctx.akun.peran === 'admin') {
+        u.hasil_id = terapkan(jenis, t, data); u.status = 'disetujui'; u.diproses_oleh = ctx.akun.nama; u.diproses_tgl = sekarang();
+        usulan.push(u);
+        return ok({ id: u.id, langsung: true, hasil_id: u.hasil_id }, 'Perubahan langsung diterapkan (Anda admin).');
+      }
+      usulan.push(u);
+      return ok({ id: u.id, langsung: false }, 'Usulan terkirim dan menunggu persetujuan admin.');
+    },
+    'usulan.saya': (ctx) => ok({ usulan: salin(usulan.filter((u) => u.no_hp === ctx.akun.no_hp)).reverse() }),
+    'foto.unggah': (ctx, d) => ok({ url: d.base64 }, 'Foto terunggah.'),
+    'usulan.daftar': function (ctx, d) {
+      const s = d.status || 'menunggu';
+      return ok({ usulan: salin(usulan.filter((u) => s === 'semua' || u.status === s)).reverse() });
+    },
+    'usulan.proses': function (ctx, d) {
+      const u = usulan.find((x) => x.id === d.id);
+      if (!u) return gagal('Usulan tidak ditemukan.');
+      if (u.status !== 'menunggu') return gagal('Usulan ini sudah diproses sebelumnya.');
+      if (d.keputusan === 'setuju') {
+        const data = u.jenis === 'hapus' ? {} : saring(d.data || u.data);
+        const c = periksa(u.jenis, u.target_id, data); if (c) return gagal(c);
+        u.hasil_id = terapkan(u.jenis, u.target_id, data);
+      }
+      u.status = d.keputusan === 'setuju' ? 'disetujui' : 'ditolak';
+      catat(ctx.akun, 'PROSES_USULAN', u.id + ' ' + d.keputusan);
+      u.catatan_admin = d.catatan || ''; u.diproses_oleh = ctx.akun.nama; u.diproses_tgl = sekarang();
+      return ok({ hasil_id: u.hasil_id }, u.status === 'disetujui' ? 'Usulan disetujui dan diterapkan.' : 'Usulan ditolak.');
+    },
+    'anggota.simpan': function (ctx, d) {
+      const data = saring(d.data || {}), jenis = d.id ? 'ubah' : 'tambah';
+      const c = periksa(jenis, d.id, data); if (c) return gagal(c);
+      const idH = terapkan(jenis, d.id, data); catat(ctx.akun, 'ANGGOTA_' + jenis.toUpperCase(), idH);
+      return ok({ id: idH }, 'Data anggota tersimpan.');
+    },
+    'anggota.hapus': function (ctx, d) {
+      const c = periksa('hapus', d.id, {}); if (c) return gagal(c);
+      terapkan('hapus', d.id, {}); return ok({}, 'Anggota dihapus.');
+    },
+    'akun.daftar': () => ok({ akun: akun.map((a) => { const o = salin(a); delete o.pin; return o; }) }),
+    'akun.simpan': function (ctx, d) {
+      const hp = normHp(d.no_hp); if (!hpValid(hp)) return gagal('Nomor HP tidak valid.');
+      const a = akun.find((x) => x.no_hp === hp);
+      const peran = d.peran === 'admin' ? 'admin' : 'anggota', status = d.status || 'aktif';
+      const adminLain = akun.filter((x) => x.peran === 'admin' && x.status === 'aktif' && x.no_hp !== hp).length;
+      if (a && a.peran === 'admin' && (peran !== 'admin' || status !== 'aktif') && !adminLain) return gagal('Harus ada minimal satu admin aktif.');
+      if (!a) {
+        if (!d.baru) return gagal('Akun tidak ditemukan.');
+        if (String(d.nama || '').trim().length < 3) return gagal('Nama wajib diisi.');
+        const pin = pinAcak();
+        akun.push({ no_hp: hp, nama: d.nama, peran: peran, status: status, pin: pin, anggota_id: d.anggota_id || '', keterangan: d.keterangan || '', dibuat: sekarang(), login_terakhir: '' });
+        return ok({ pin: pin }, 'Akun dibuat. Sampaikan PIN awal kepada pemilik akun.');
+      }
+      Object.assign(a, { peran: peran, status: status });
+      if (d.nama !== undefined) a.nama = d.nama || a.nama;
+      if (d.anggota_id !== undefined) a.anggota_id = d.anggota_id;
+      if (d.keterangan !== undefined) a.keterangan = d.keterangan;
+      return ok({}, 'Akun diperbarui.');
+    },
+    'akun.resetPin': function (ctx, d) {
+      const a = akun.find((x) => x.no_hp === normHp(d.no_hp)); if (!a) return gagal('Akun tidak ditemukan.');
+      a.pin = pinAcak(); return ok({ pin: a.pin }, 'PIN baru dibuat. Sampaikan kepada pemilik akun.');
+    },
+    'arsip.simpan': function (ctx, d) {
+      if (String(d.judul || '').trim().length < 3) return gagal('Judul wajib diisi.');
+      const o = { judul: d.judul, tahun: d.tahun || '', kategori: d.kategori || '', isi: d.isi || '', gambar_url: d.gambar_url || '', urutan: d.urutan || '', tampil: d.tampil === 'tidak' ? 'tidak' : 'ya' };
+      if (d.id) { Object.assign(arsip.find((x) => x.id === d.id), o); return ok({ id: d.id }, 'Arsip diperbarui.'); }
+      o.id = 'R' + Date.now(); arsip.push(o); return ok({ id: o.id }, 'Arsip ditambahkan.');
+    },
+    'arsip.hapus': function (ctx, d) { const i = arsip.findIndex((x) => x.id === d.id); if (i > -1) arsip.splice(i, 1); return ok({}, 'Arsip dihapus.'); },
+    'pengaturan.simpan': function (ctx, d) {
+      Object.keys(pengaturan).forEach((k) => { if (d[k] !== undefined) pengaturan[k] = String(d[k]); });
+      return ok({ pengaturan: salin(pengaturan) }, 'Pengaturan tersimpan.');
+    }
+  };
+  const ADMIN = ['kabar.simpan', 'kabar.hapus', 'log.daftar', 'galeri.simpan', 'galeri.hapus', 'agenda.simpan', 'agenda.hapus', 'usulan.daftar', 'usulan.proses', 'anggota.simpan', 'anggota.hapus', 'akun.daftar', 'akun.simpan', 'akun.resetPin', 'arsip.simpan', 'arsip.hapus', 'pengaturan.simpan'];
+  const PUBLIK = ['data.muat', 'auth.masuk', 'auth.daftar'];
+
+  window.DemoServer = {
+    akunContoh: [{ peran: 'Admin', hp: '081200000001', pin: '246810' }, { peran: 'Anggota', hp: '081200000002', pin: '135790' }],
+    panggil: function (action, data, token) {
+      return new Promise(function (res) {
+        setTimeout(function () {
+          const fn = H[action];
+          if (!fn) return res(gagal('Perintah tidak dikenal.'));
+          const hp = String(token || '').indexOf('demo:') === 0 ? token.slice(5) : '';
+          const a = akun.find((x) => x.no_hp === hp && x.status === 'aktif') || null;
+          if (PUBLIK.indexOf(action) === -1 && !a) return res(gagal('Sesi berakhir. Silakan masuk kembali.', 'AUTH'));
+          if (ADMIN.indexOf(action) > -1 && a.peran !== 'admin') return res(gagal('Hanya admin yang dapat melakukan ini.', 'FORBIDDEN'));
+          try { res(fn({ akun: a }, data || {})); } catch (e) { res(gagal(e.message)); }
+        }, action === 'data.muat' ? 350 : 220);
+      });
+    }
+  };
+})();
