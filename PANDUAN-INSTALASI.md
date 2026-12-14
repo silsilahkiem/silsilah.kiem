@@ -70,22 +70,31 @@ Selama `js/config.js` belum diisi, situs berjalan dalam **mode contoh** (data fi
 - **Usulan data** dari anggota (tambah, perbaiki, hapus) masuk ke **Panel Admin → Persetujuan → Usulan Masuk**. Admin bisa **Setujui**, **Periksa & ubah dulu**, atau **Tolak** dengan alasan. Perubahan yang dibuat admin langsung diterapkan.
 - Setelah 5 kali salah PIN, nomor itu dikunci 15 menit. Sesi login berlaku 30 hari.
 
-## D1b. Panel Administrasi (v2.3)
+## D1b. Panel Administrasi (v2.4)
 
 Admin membuka panel lewat tombol **Panel Admin** di kanan atas situs (atau langsung `…/#/admin`). Panel terpisah total dari situs publik: kepala hijau berlabel **Panel Administrasi**, menu di sisi kiri, dan area kerja terang.
 
 | Kelompok | Menu |
 |---|---|
-| Dashboard | Ringkasan, hal yang perlu ditindaklanjuti, aktivitas terbaru |
-| Manajemen Data | Anggota (daftar + tambah & perbaiki data), Akun Keluarga, Silsilah Keluarga (pohon), Garis Keturunan |
-| Konten | Galeri, Agenda, Kabar, Arsip |
-| Persetujuan | Usulan Masuk, Riwayat Persetujuan |
-| Sistem | Manajemen Pengguna (admin), Hak Akses, Log Aktivitas, Pengaturan |
+| Dashboard | Dashboard Utama: total anggota, keluarga, generasi, usulan, yang menunggu, grafik penambahan anggota, aktivitas & riwayat perubahan |
+| Manajemen Keluarga | Data Anggota (daftar + tambah & perbaiki data), Akun Keluarga, Pohon Silsilah, Hubungan Keluarga |
+| Manajemen Konten | Galeri, Agenda, Kabar, Arsip Sejarah |
+| Persetujuan | Usulan Masuk, Disetujui, Ditolak, Riwayat Persetujuan |
+| Sistem | Manajemen Pengguna, Hak Akses, Pengaturan Website, Log Aktivitas |
 
-- Menu bisa **diciutkan** jadi ikon (tombol *Ciutkan menu* di bawah). Di tablet otomatis berupa ikon, di ponsel menjadi laci yang dibuka dengan tombol ☰.
-- Lonceng di kanan atas menunjukkan jumlah usulan dan pendaftaran yang menunggu.
+- Setiap daftar punya **pencarian**, **halaman 1-2-3**, dan tabel yang bisa **diurutkan** dengan mengetuk judul kolom.
+- Tombol **Ekspor CSV** mengunduh data halaman itu (bisa dibuka di Excel atau Google Sheets).
+- **Formulir anggota** kini terbagi 8 bagian (01 Identitas … 08 Konfirmasi), dengan pesan kesalahan langsung di bawah kolom, pratinjau foto, **Simpan draf** (tersimpan di perangkat), dan konfirmasi sebelum menyimpan.
+- Menu bisa **diciutkan** jadi ikon. Di tablet otomatis berupa ikon, di ponsel menjadi laci yang dibuka dengan tombol ☰.
 - Halaman admin hanya bisa dibuka akun berperan **admin**. Tamu diarahkan ke halaman Masuk, anggota biasa melihat pesan *Akses ditolak*. Server tetap memeriksa ulang setiap perintah.
-- Alamat lama `#/kelola/...` otomatis dialihkan ke panel.
+
+## D1c. Usulan Data & Arsip (v2.4)
+
+- Anggota yang sudah masuk membuka **Usulan Data** (menu Akun, atau tombol di Direktori/Arsip). Ada 3 langkah: pilih jenis → isi data → tinjau & kirim.
+- Jenis usulan: **Tambah anggota**, **Perbaiki data**, **Usulan hubungan keluarga** (ayah/ibu/pasangan), **Perbaikan informasi sejarah** (isi Arsip), dan **Hapus data ganda**.
+- Status: **Menunggu**, **Perlu perbaikan**, **Disetujui**, **Ditolak**. Admin dapat menekan **Minta perbaikan** dengan catatan. Pengusul melihat catatan itu di daftar *Usulan saya*, lalu menekan **Perbaiki usulan** dan mengirim ulang.
+- Server menolak hubungan yang mustahil: ayah tercatat perempuan, ibu tercatat laki-laki, orang tua yang ternyata keturunannya sendiri, atau pasangan yang merupakan orang tua/keturunannya. Pemeriksaan ini juga berlaku untuk admin.
+- Fitur ini membutuhkan **Kode.gs v2.4.0**. Tidak ada kolom baru di spreadsheet.
 
 ## D2. Galeri, Milad, Agenda & Makam (Beranda)
 

@@ -6,31 +6,9 @@
   'use strict';
   const K = () => window.KIEM;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const sv = (d, uk) => '<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (uk ? ' style="width:' + uk + 'px;height:' + uk + 'px"' : '') + '>' + d + '</svg>';
-  const IK = {
-    kue: (u) => sv('<path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"/><path d="M5 16c1.5 1 3 1 4.5 0s3-1 4.5 0 3 1 5 0"/><path d="M12 12V8"/><path d="M12 5.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5z"/>', u),
-    kalender: (u) => sv('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/>', u),
-    pin: (u) => sv('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', u),
-    kunci: (u) => sv('<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>', u),
-    panah: (u) => sv('<path d="M5 12h14M13 6l6 6-6 6"/>', u),
-    kiri: (u) => sv('<path d="M15 6l-6 6 6 6"/>', u),
-    kanan: (u) => sv('<path d="M9 6l6 6-6 6"/>', u),
-    makam: (u) => sv('<path d="M3 21h18"/><path d="M6 21V11l6-5 6 5v10"/><path d="M4 12.5 12 6l8 6.5"/><path d="M12 10v6M9.5 13h5"/>', u),
-    rute: (u) => sv('<path d="M12 2.8 21.2 12 12 21.2 2.8 12z"/><path d="M9.5 13.5v-2a1.5 1.5 0 0 1 1.5-1.5h3.5"/><path d="M13 8l1.8 2-1.8 2"/>', u),
-    peta: (u) => sv('<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/>', u),
-    arah: (u) => sv('<path d="M12 3v7"/><path d="M12 10 6 16v5M12 10l6 6v5"/><path d="M9.5 5.5 12 3l2.5 2.5"/>', u),
-    hati: (u) => sv('<path d="M7 21v-6H4.5a1 1 0 0 1-.8-1.6l2.8-3.4"/><path d="M11 21h6a3 3 0 0 0 3-3v-1.5L15 15h-4"/><path d="M15.5 4.5c-1-1-2.6-1-3.5 0-1-1-2.5-1-3.5 0s-1 2.6 0 3.6L12 11.5l3.5-3.4c1-1 1-2.6 0-3.6z"/>', u),
-    centang: (u) => sv('<path d="M20 6 9 17l-5-5"/>', u),
-    orang: (u) => sv('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.5 3.2-5.3 6-5.3s5.2 1.8 6 5.3"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.3c2.3.2 3.9 1.9 4.5 4.7"/>', u),
-    foto: (u) => sv('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>', u),
-    bulan: (u) => sv('<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/><path d="M17 3.5l.6 1.4 1.4.6-1.4.6L17 7.5l-.6-1.4L15 5.5l1.4-.6z"/>', u),
-    bintang: (u) => sv('<path d="M12 3.5l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.4l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/>', u),
-    cincin: (u) => sv('<circle cx="9" cy="14" r="5.5"/><circle cx="15" cy="14" r="5.5"/><path d="M10 4.5h4l-2 3z"/>', u),
-    bunga: (u) => sv('<circle cx="12" cy="9" r="2.4"/><path d="M12 6.6c0-2 1.2-3.6 0-3.6s0 1.6 0 3.6zM14.3 8.2c1.6-1.1 3.6-1 3-2-.6-1-1.4.8-3 2zM9.7 8.2c-1.6-1.1-3.6-1-3-2 .6-1 1.4.8 3 2z"/><path d="M12 11.5V21M12 17c-2.5 0-4-1.5-4.5-3.5M12 15.5c2.2 0 3.6-1.2 4-3"/>', u),
-    kilau: (u) => sv('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>', u),
-    toa: (u) => sv('<path d="M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/>', u),
-    buku: (u) => sv('<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/>', u)
-  };
+  const sv = (d, uk) => '<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (uk ? ' style="width:' + uk + 'px;height:' + uk + 'px"' : '') + '>' + d + '</svg>';
+  const IK = {};
+  Object.keys(window.LUCIDE || {}).forEach((k) => { IK[k] = (u) => sv(window.LUCIDE[k], u); });
 
   // ---------- Kalender ----------
   const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
@@ -243,7 +221,7 @@
     return '<button class="peta-mini" data-ziarah aria-label="Lihat peta dan panduan ziarah">' +
       '<svg class="peta-svg" viewBox="0 0 520 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
       '<rect width="520" height="200" fill="#0F2C23"/>' + jalan +
-      '</svg><span class="peta-pin" aria-hidden="true"><svg viewBox="0 0 30 40" width="28" height="37"><path d="M15 38c-8-10-13-16-13-23a13 13 0 0 1 26 0c0 7-5 13-13 23z" fill="#F2C230" stroke="#FFE27A" stroke-width="1.5"/><circle cx="15" cy="15" r="5" fill="#0F2C23"/></svg><i></i></span><span class="peta-bilah"><span class="peta-ikon">' + IK.pin(20) + '</span><span class="peta-alamat"><b>' + esc(baris1) + '</b>' + (baris2 ? '<small>' + esc(baris2) + '</small>' : '') + '</span>' +
+      '</svg><span class="peta-pin" aria-hidden="true"><svg viewBox="0 0 30 40" width="28" height="37"><path d="M15 38c-8-10-13-16-13-23a13 13 0 0 1 26 0c0 7-5 13-13 23z" fill="#D9B84C" stroke="#EBD27E" stroke-width="1.5"/><circle cx="15" cy="15" r="5" fill="#0F2C23"/></svg><i></i></span><span class="peta-bilah"><span class="peta-ikon">' + IK.pin(20) + '</span><span class="peta-alamat"><b>' + esc(baris1) + '</b>' + (baris2 ? '<small>' + esc(baris2) + '</small>' : '') + '</span>' +
       '<span class="peta-tombol">' + IK.peta(18) + '<i></i>Peta</span></span></button>';
   }
   function kartuMakam() {
@@ -330,5 +308,18 @@
     slot.querySelectorAll('[data-ziarah]').forEach((b) => { b.onclick = panduanZiarah; });
   }
 
-  window.KartuBeranda = { halamanKabar: halamanKabar, bukaKabar: bukaKabar, fotoKosong: fotoKosong, pasang: pasang, pasangMakam: pasangMakam, galeriArsip: galeriArsip, lihatFoto: lihatFoto, hijri: hijri, pasaran: pasaran, tglPanjang: tglPanjang };
+  /** Pasang semua perilaku kartu yang ada di dalam wadah (dipakai Beranda bento 2027). */
+  function ikatSemua(w) {
+    if (!w) return;
+    ikatGaleri(w);
+    const kb = w.querySelector('#kKabar');
+    if (kb) kb.addEventListener('click', (e) => { const b = e.target.closest('[data-kabar]'); if (b) bukaKabar(K().S.kabar.find((x) => x.id === b.dataset.kabar)); });
+    const ml = w.querySelector('#kMilad');
+    if (ml) { isiMilad(w); ml.addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { modeMilad = b.dataset.mode; isiMilad(w); } }); }
+    ikatAgenda(w);
+    w.querySelectorAll('[data-ziarah]').forEach((b) => { b.onclick = panduanZiarah; });
+  }
+
+  window.KartuBeranda = { kartuGaleri: kartuGaleri, kartuMilad: kartuMilad, kartuAgenda: kartuAgenda, kartuKabar: kartuKabar, kartuMakam: kartuMakam, ikatSemua: ikatSemua, urutGaleri: urutGaleri, IK: IK,
+    halamanKabar: halamanKabar, bukaKabar: bukaKabar, fotoKosong: fotoKosong, pasang: pasang, pasangMakam: pasangMakam, galeriArsip: galeriArsip, lihatFoto: lihatFoto, hijri: hijri, pasaran: pasaran, tglPanjang: tglPanjang };
 })();

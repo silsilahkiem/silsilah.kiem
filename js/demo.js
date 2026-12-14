@@ -99,7 +99,11 @@
       data: { nama: 'Muhammad Alfatih', jk: 'L', ayah_id: calonAyah.id, ibu_id: calonAyah.pasangan_id, status: 'Hidup', tgl_lahir: '2026-11-02', tempat_lahir: 'Ternate', catatan: 'Lahir di RSUD Chasan Boesoirie' },
       keterangan: 'Anak baru lahir bulan lalu', status: 'menunggu', catatan_admin: '', diproses_oleh: '', diproses_tgl: '', hasil_id: '' },
     { id: 'U2612110002', tanggal: '2026-12-11 07:30', no_hp: '081200000002', nama_pengusul: anggotaOrang.nama, jenis: 'ubah', target_id: anggotaOrang.id,
-      data: { alamat: 'Jl. Pahlawan Revolusi No. 12, Ternate' }, keterangan: 'Pindah rumah', status: 'menunggu', catatan_admin: '', diproses_oleh: '', diproses_tgl: '', hasil_id: '' }
+      data: { alamat: 'Jl. Pahlawan Revolusi No. 12, Ternate' }, keterangan: 'Pindah rumah', status: 'menunggu', catatan_admin: '', diproses_oleh: '', diproses_tgl: '', hasil_id: '' },
+    { id: 'U2612080003', tanggal: '2026-12-08 19:05', no_hp: '081200000002', nama_pengusul: anggotaOrang.nama, jenis: 'sejarah', target_id: 'R0001',
+      data: { tahun: '± 1918' }, keterangan: 'Menurut cerita nenek, leluhur datang sekitar tahun 1918, bukan 1920.', status: 'menunggu', catatan_admin: '', diproses_oleh: '', diproses_tgl: '', hasil_id: '' },
+    { id: 'U2612050004', tanggal: '2026-12-05 16:40', no_hp: '081200000002', nama_pengusul: anggotaOrang.nama, jenis: 'hubungan', target_id: anggotaOrang.id,
+      data: { ayah_id: anggotaOrang.ayah_id || '' }, keterangan: 'Ayah saya tercatat keliru', status: 'perbaikan', catatan_admin: 'Mohon pilih nama ayah yang benar dan sebutkan sumbernya (misalnya akta kelahiran).', diproses_oleh: 'Admin Contoh', diproses_tgl: '2026-12-06 08:00', hasil_id: '' }
   ];
 
   const arsip = [
@@ -193,6 +197,44 @@
       o[k] = v;
     });
     return o;
+  }
+  // ---- Usulan v2.4: jenis hubungan & sejarah, status perbaikan (cermin Kode.gs) ----
+  const SEJARAH = { judul: 200, tahun: 30, kategori: 60, isi: 20000 };
+  function dataUsulan(jenis, raw) {
+    raw = raw || {};
+    if (jenis === 'hapus') return {};
+    if (jenis === 'sejarah') { const o = {}; Object.keys(SEJARAH).forEach((k) => { if (raw[k] !== undefined && raw[k] !== null) o[k] = String(raw[k]).trim().slice(0, SEJARAH[k]); }); return o; }
+    const a = saring(raw);
+    if (jenis !== 'hubungan') return a;
+    const o = {}; ['ayah_id', 'ibu_id', 'pasangan_id'].forEach((k) => { if (a[k] !== undefined) o[k] = a[k]; }); return o;
+  }
+  function periksaHubungan(t, d) {
+    if (d.ayah_id === undefined && d.ibu_id === undefined && d.pasangan_id === undefined) return '';
+    if (d.ayah_id && cari(d.ayah_id) && cari(d.ayah_id).jk === 'P') return 'Ayah yang dipilih tercatat sebagai perempuan.';
+    if (d.ibu_id && cari(d.ibu_id) && cari(d.ibu_id).jk === 'L') return 'Ibu yang dipilih tercatat sebagai laki-laki.';
+    if (d.ayah_id && d.ayah_id === d.ibu_id) return 'Ayah dan ibu tidak boleh orang yang sama.';
+    const o = cari(t); if (!o) return '';
+    const ket = {}, st = [t];
+    while (st.length) { const x = st.pop(); anggota.forEach((a) => { if ((a.ayah_id === x || a.ibu_id === x) && !ket[a.id]) { ket[a.id] = 1; st.push(a.id); } }); }
+    if ((d.ayah_id && ket[d.ayah_id]) || (d.ibu_id && ket[d.ibu_id])) return 'Orang tua yang dipilih adalah keturunan orang ini sendiri (hubungan melingkar).';
+    const ortu = [d.ayah_id !== undefined ? d.ayah_id : o.ayah_id, d.ibu_id !== undefined ? d.ibu_id : o.ibu_id].filter(Boolean);
+    for (const p of ids(d.pasangan_id)) { if (ket[p]) return 'Pasangan yang dipilih adalah keturunan orang ini.'; if (ortu.indexOf(p) > -1) return 'Pasangan tidak boleh orang tuanya sendiri.'; }
+    return '';
+  }
+  function periksaLengkap(jenis, t, d, ket) {
+    if (jenis === 'sejarah') {
+      if (!arsip.some((a) => a.id === t)) return 'Arsip yang dituju tidak ditemukan.';
+      if (!Object.keys(d).length && String(ket || '').trim().length < 10) return 'Tuliskan perbaikan yang diusulkan (minimal satu isian atau keterangan).';
+      if (d.judul !== undefined && d.judul.length < 3) return 'Judul terlalu pendek.';
+      return '';
+    }
+    if (jenis === 'hubungan' && !Object.keys(d).length) return 'Pilih minimal satu hubungan: ayah, ibu, atau pasangan.';
+    const c = periksa(jenis === 'hubungan' ? 'ubah' : jenis, t, d); if (c) return c;
+    return jenis === 'hapus' ? '' : periksaHubungan(t, d);
+  }
+  function terapkanLengkap(jenis, t, d) {
+    if (jenis === 'sejarah') { const a = arsip.find((x) => x.id === t); Object.assign(a, d); return t; }
+    return terapkan(jenis === 'hubungan' ? 'ubah' : jenis, t, d);
   }
   function periksa(jenis, t, d) {
     const ada = (id) => !id || !!cari(id);
@@ -329,13 +371,14 @@
       return ok({}, 'PIN berhasil diganti.');
     },
     'usulan.kirim': function (ctx, d) {
-      const jenis = d.jenis, data = jenis === 'hapus' ? {} : saring(d.data || {}), t = d.target_id || '';
-      if (['tambah', 'ubah', 'hapus'].indexOf(jenis) === -1) return gagal('Jenis usulan tidak dikenal.');
-      const c = periksa(jenis, t, data); if (c) return gagal(c);
+      const jenis = d.jenis, t = d.target_id || '';
+      if (['tambah', 'ubah', 'hapus', 'hubungan', 'sejarah'].indexOf(jenis) === -1) return gagal('Jenis usulan tidak dikenal.');
+      const data = dataUsulan(jenis, d.data);
+      const c = periksaLengkap(jenis, t, data, d.keterangan); if (c) return gagal(c);
       const u = { id: 'U' + Date.now(), tanggal: sekarang(), no_hp: ctx.akun.no_hp, nama_pengusul: ctx.akun.nama, jenis: jenis, target_id: t, data: data,
         keterangan: d.keterangan || '', status: 'menunggu', catatan_admin: '', diproses_oleh: '', diproses_tgl: '', hasil_id: '' };
       if (ctx.akun.peran === 'admin') {
-        u.hasil_id = terapkan(jenis, t, data); u.status = 'disetujui'; u.diproses_oleh = ctx.akun.nama; u.diproses_tgl = sekarang();
+        u.hasil_id = terapkanLengkap(jenis, t, data); u.status = 'disetujui'; u.diproses_oleh = ctx.akun.nama; u.diproses_tgl = sekarang();
         usulan.push(u);
         return ok({ id: u.id, langsung: true, hasil_id: u.hasil_id }, 'Perubahan langsung diterapkan (Anda admin).');
       }
@@ -351,20 +394,33 @@
     'usulan.proses': function (ctx, d) {
       const u = usulan.find((x) => x.id === d.id);
       if (!u) return gagal('Usulan tidak ditemukan.');
-      if (u.status !== 'menunggu') return gagal('Usulan ini sudah diproses sebelumnya.');
-      if (d.keputusan === 'setuju') {
-        const data = u.jenis === 'hapus' ? {} : saring(d.data || u.data);
-        const c = periksa(u.jenis, u.target_id, data); if (c) return gagal(c);
-        u.hasil_id = terapkan(u.jenis, u.target_id, data);
+      const kp = d.keputusan;
+      if (['setuju', 'tolak', 'perbaikan'].indexOf(kp) === -1) return gagal('Keputusan tidak dikenal.');
+      if (u.status !== 'menunggu' && !(u.status === 'perbaikan' && kp !== 'perbaikan')) return gagal('Usulan ini sudah diproses sebelumnya.');
+      if (kp === 'perbaikan' && String(d.catatan || '').trim().length < 5) return gagal('Tuliskan apa yang perlu diperbaiki pengusul.');
+      if (kp === 'setuju') {
+        const data = dataUsulan(u.jenis, d.data || u.data);
+        const c = periksaLengkap(u.jenis, u.target_id, data, u.keterangan); if (c) return gagal(c);
+        u.hasil_id = terapkanLengkap(u.jenis, u.target_id, data);
       }
-      u.status = d.keputusan === 'setuju' ? 'disetujui' : 'ditolak';
-      catat(ctx.akun, 'PROSES_USULAN', u.id + ' ' + d.keputusan);
+      u.status = { setuju: 'disetujui', tolak: 'ditolak', perbaikan: 'perbaikan' }[kp];
+      catat(ctx.akun, 'PROSES_USULAN', u.id + ' ' + kp);
       u.catatan_admin = d.catatan || ''; u.diproses_oleh = ctx.akun.nama; u.diproses_tgl = sekarang();
-      return ok({ hasil_id: u.hasil_id }, u.status === 'disetujui' ? 'Usulan disetujui dan diterapkan.' : 'Usulan ditolak.');
+      return ok({ hasil_id: u.hasil_id }, { setuju: 'Usulan disetujui dan diterapkan.', tolak: 'Usulan ditolak.', perbaikan: 'Usulan dikembalikan ke pengusul untuk diperbaiki.' }[kp]);
+    },
+    'usulan.revisi': function (ctx, d) {
+      const u = usulan.find((x) => x.id === d.id);
+      if (!u || u.no_hp !== ctx.akun.no_hp) return gagal('Usulan tidak ditemukan.');
+      if (u.status !== 'perbaikan') return gagal('Hanya usulan berstatus "Perlu perbaikan" yang bisa diubah.');
+      const t = d.target_id !== undefined ? d.target_id : u.target_id, data = dataUsulan(u.jenis, d.data), ket = d.keterangan !== undefined ? d.keterangan : u.keterangan;
+      const c = periksaLengkap(u.jenis, t, data, ket); if (c) return gagal(c);
+      Object.assign(u, { target_id: t, data: data, keterangan: ket, tanggal: sekarang(), status: 'menunggu', catatan_admin: '', diproses_oleh: '', diproses_tgl: '' });
+      catat(ctx.akun, 'USULAN_REVISI', u.id);
+      return ok({ id: u.id }, 'Perbaikan usulan terkirim dan menunggu persetujuan admin.');
     },
     'anggota.simpan': function (ctx, d) {
       const data = saring(d.data || {}), jenis = d.id ? 'ubah' : 'tambah';
-      const c = periksa(jenis, d.id, data); if (c) return gagal(c);
+      const c = periksaLengkap(jenis, d.id, data, ''); if (c) return gagal(c);
       const idH = terapkan(jenis, d.id, data); catat(ctx.akun, 'ANGGOTA_' + jenis.toUpperCase(), idH);
       return ok({ id: idH }, 'Data anggota tersimpan.');
     },

@@ -11,46 +11,27 @@
   const { esc, $, $$, notif, modal, tutupModal, konfirmasi, sibuk, pemilih, avatar } = K;
 
   // ---------- Ikon khusus panel ----------
-  const sv = (d) => '<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
-  const IK = Object.assign({}, K.IKON, {
-    dasbor: sv('<rect x="3" y="3" width="7.5" height="9" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="5.5" rx="1.6"/><rect x="13.5" y="11.5" width="7.5" height="9.5" rx="1.6"/><rect x="3" y="15" width="7.5" height="6" rx="1.6"/>'),
-    akun: sv('<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10.5" r="2.3"/><path d="M5.8 16.5c.6-1.8 1.8-2.8 3.2-2.8s2.6 1 3.2 2.8M14.5 9.5h3.5M14.5 13h3.5"/>'),
-    galeri: sv('<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 3.5 3.5L16 13l4 4"/>'),
-    agenda: sv('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8 13.5h2.5M13.5 13.5H16M8 17h2.5"/>'),
-    kabar: sv('<path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/>'),
-    kotakMasuk: sv('<path d="M3 13.5 5.6 5.4A2 2 0 0 1 7.5 4h9a2 2 0 0 1 1.9 1.4l2.6 8.1V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/>'),
-    riwayat: sv('<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/>'),
-    pengguna: sv('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.7-3.7 3.3-5.7 6.5-5.7 1.3 0 2.5.3 3.5.9"/><circle cx="17.5" cy="17" r="2.2"/><path d="M17.5 13.3v1.5M17.5 19.2v1.5M21.2 17h-1.5M15.3 17h-1.5"/>'),
-    gerigi: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
-    log: sv('<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'),
-    lonceng: sv('<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'),
-    garisTiga: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'),
-    ciut: sv('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15.5 10 13.5 12l2 2"/>'),
-    lebar: sv('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M13.5 10l2 2-2 2"/>'),
-    turun: sv('<path d="m6 9 6 6 6-6"/>'),
-    luar: sv('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>'),
-    cari: sv('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>'),
-    ubah: sv('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
-    silang: sv('<path d="M6 6l12 12M18 6 6 18"/>')
-  });
+  const IK = K.IKON;   // ikon Lucide bersama (js/ikon.js)
 
   // ---------- Peta menu ----------
   const GRUP = [
-    { id: 'dasbor', t: 'Dashboard', item: [{ r: '', t: 'Dashboard', ik: 'dasbor' }] },
-    { id: 'data', t: 'Manajemen Data', item: [
-      { r: 'anggota', t: 'Anggota', ik: 'orang', sub: [{ r: 'anggota', t: 'Daftar anggota' }, { r: 'data', t: 'Tambah & perbaiki data' }] },
+    { id: 'dasbor', t: 'Dashboard', item: [{ r: '', t: 'Dashboard Utama', ik: 'dasbor' }] },
+    { id: 'data', t: 'Manajemen Keluarga', item: [
+      { r: 'anggota', t: 'Data Anggota', ik: 'orang', sub: [{ r: 'anggota', t: 'Daftar anggota' }, { r: 'data', t: 'Tambah & perbaiki data' }] },
       { r: 'akun', t: 'Akun Keluarga', ik: 'akun', lencana: 'akun' },
-      { r: 'silsilah', t: 'Silsilah Keluarga', ik: 'pohon' },
-      { r: 'garis', t: 'Garis Keturunan', ik: 'garis' }] },
-    { id: 'konten', t: 'Konten', item: [
+      { r: 'silsilah', t: 'Pohon Silsilah', ik: 'pohon' },
+      { r: 'garis', t: 'Hubungan Keluarga', ik: 'garis' }] },
+    { id: 'konten', t: 'Manajemen Konten', item: [
       { r: 'galeri', t: 'Galeri', ik: 'galeri' }, { r: 'agenda', t: 'Agenda', ik: 'agenda' },
-      { r: 'kabar', t: 'Kabar', ik: 'kabar' }, { r: 'arsip', t: 'Arsip', ik: 'arsip' }] },
+      { r: 'kabar', t: 'Kabar', ik: 'kabar' }, { r: 'arsip', t: 'Arsip Sejarah', ik: 'arsip' }] },
     { id: 'setuju', t: 'Persetujuan', item: [
       { r: 'usulan', t: 'Usulan Masuk', ik: 'kotakMasuk', lencana: 'usulan' },
+      { r: 'disetujui', t: 'Disetujui', ik: 'sukses' },
+      { r: 'ditolak', t: 'Ditolak', ik: 'silang' },
       { r: 'riwayat', t: 'Riwayat Persetujuan', ik: 'riwayat' }] },
     { id: 'sistem', t: 'Sistem', item: [
       { r: 'pengguna', t: 'Manajemen Pengguna', ik: 'pengguna' }, { r: 'hak-akses', t: 'Hak Akses', ik: 'perisai' },
-      { r: 'log', t: 'Log Aktivitas', ik: 'log' }, { r: 'pengaturan', t: 'Pengaturan', ik: 'gerigi' }] }
+      { r: 'pengaturan', t: 'Pengaturan Website', ik: 'gerigi' }, { r: 'log', t: 'Log Aktivitas', ik: 'log' }] }
   ];
   /** Rute lama #/kelola/<tab> → rute admin. */
   const ALIH = { '': 'usulan', usulan: 'usulan', anggota: 'anggota', akun: 'akun', galeri: 'galeri', agenda: 'agenda', kabar: 'kabar', arsip: 'arsip', riwayat: 'log', pengaturan: 'pengaturan' };
@@ -66,34 +47,39 @@
 
   // ================= Definisi halaman =================
   const HAL = {
-    '': { judul: 'Dashboard', grup: 'Dashboard', desk: 'Ringkasan keadaan silsilah dan hal yang perlu ditindaklanjuti.', isi: dasbor },
-    anggota: { judul: 'Daftar Anggota', grup: 'Manajemen Data', induk: 'Anggota', desk: 'Seluruh orang di silsilah beserta pasangannya. Cari, saring, ubah, atau hapus data.',
+    '': { judul: 'Dashboard Utama', grup: 'Dashboard', desk: 'Ringkasan keadaan silsilah dan hal yang perlu ditindaklanjuti.', isi: dasbor },
+    anggota: { judul: 'Data Anggota', grup: 'Manajemen Keluarga', induk: 'Data Anggota', desk: 'Seluruh orang di silsilah beserta pasangannya. Cari, saring, ubah, atau hapus data.',
       aksi: [['Tambah anggota', '#kTambah', 'plus']], statistik: statAnggota, isi: (w) => tab().anggota(w) },
-    data: { judul: 'Tambah & Perbaiki Data', grup: 'Manajemen Data', induk: 'Anggota', desk: 'Formulir lengkap untuk menambah orang, memperbaiki data, atau menghapus data ganda. Perubahan admin langsung diterapkan.',
+    data: { judul: 'Tambah & Perbaiki Data', grup: 'Manajemen Keluarga', induk: 'Data Anggota', desk: 'Formulir lengkap untuk menambah orang, memperbaiki data, atau menghapus data ganda. Perubahan admin langsung diterapkan.',
       isi: (w, r) => sematan(w, (m) => K.HALAMAN.usulan(m, r)) },
-    akun: { judul: 'Akun Keluarga', grup: 'Manajemen Data', desk: 'Pendaftaran yang menunggu persetujuan dan seluruh akun yang bisa masuk ke situs.',
+    akun: { judul: 'Akun Keluarga', grup: 'Manajemen Keluarga', desk: 'Pendaftaran yang menunggu persetujuan dan seluruh akun yang bisa masuk ke situs.',
       aksi: [['Buat akun', '#aTambah', 'plus']], cari: true, isi: (w) => tab().akun(w) },
-    silsilah: { judul: 'Silsilah Keluarga', grup: 'Manajemen Data', desk: 'Pohon silsilah lengkap. Ketuk kartu untuk membuka profil, mengubah data, atau menambah anak.',
+    silsilah: { judul: 'Pohon Silsilah', grup: 'Manajemen Keluarga', desk: 'Pohon silsilah lengkap. Ketuk kartu untuk membuka profil, mengubah data, atau menambah anak.',
       aksi: [['Tambah anggota', tambahAnggota, 'plus'], ['Unduh / cetak', () => window.Ekspor && Ekspor.buka(), 'unduh', 'garis']], isi: silsilah },
-    garis: { judul: 'Garis Keturunan', grup: 'Manajemen Data', desk: 'Telusuri jalur seseorang sampai leluhur dan periksa hubungan kekerabatan dua orang.',
+    garis: { judul: 'Hubungan Keluarga', grup: 'Manajemen Keluarga', desk: 'Telusuri jalur seseorang sampai leluhur dan periksa hubungan kekerabatan dua orang.',
       isi: (w, r) => sematan(w, (m) => K.HALAMAN.garis(m, r)) },
-    galeri: { judul: 'Galeri', grup: 'Konten', desk: 'Foto kegiatan keluarga untuk Beranda dan halaman Arsip.', aksi: [['Tambah foto', '#fTambah', 'plus']], cari: true,
+    galeri: { judul: 'Galeri', grup: 'Manajemen Konten', desk: 'Foto kegiatan keluarga untuk Beranda dan halaman Arsip.', aksi: [['Tambah foto', '#fTambah', 'plus']], cari: true,
       statistik: () => statKonten(K.S.galeri, 'foto'), isi: (w) => tab().galeri(w) },
-    agenda: { judul: 'Agenda', grup: 'Konten', desk: 'Haul, pertemuan, dan acara keluarga beserta konfirmasi kehadiran.', aksi: [['Tambah agenda', '#aTambahAg', 'plus']], cari: true,
+    agenda: { judul: 'Agenda', grup: 'Manajemen Konten', desk: 'Haul, pertemuan, dan acara keluarga beserta konfirmasi kehadiran.', aksi: [['Tambah agenda', '#aTambahAg', 'plus']], cari: true,
       statistik: statAgenda, isi: (w) => tab().agenda(w) },
-    kabar: { judul: 'Kabar', grup: 'Konten', desk: 'Kabar kelahiran, pernikahan, berita duka, dan pengumuman.', aksi: [['Tulis kabar', '#kbTambah', 'plus']], cari: true,
+    kabar: { judul: 'Kabar', grup: 'Manajemen Konten', desk: 'Kabar kelahiran, pernikahan, berita duka, dan pengumuman.', aksi: [['Tulis kabar', '#kbTambah', 'plus']], cari: true,
       statistik: () => statKonten(K.S.kabar, 'kabar'), isi: (w) => tab().kabar(w) },
-    arsip: { judul: 'Arsip', grup: 'Konten', desk: 'Kisah, foto lama, dan catatan sejarah keluarga.', aksi: [['Tambah arsip', '#rTambah', 'plus']], cari: true,
+    arsip: { judul: 'Arsip Sejarah', grup: 'Manajemen Konten', desk: 'Kisah, foto lama, dan catatan sejarah keluarga.', aksi: [['Tambah arsip', '#rTambah', 'plus']], cari: true,
       statistik: () => statKonten(K.S.arsip, 'arsip'), isi: (w) => tab().arsip(w) },
     usulan: { judul: 'Usulan Masuk', grup: 'Persetujuan', desk: 'Usulan tambah, perbaiki, dan hapus data dari anggota keluarga yang menunggu keputusan Anda.', cari: true,
       isi: (w, r) => tab().usulan(w, { q: { status: 'menunggu' } }, { pilihan: [] }) },
-    riwayat: { judul: 'Riwayat Persetujuan', grup: 'Persetujuan', desk: 'Usulan yang sudah disetujui atau ditolak, lengkap dengan siapa yang memprosesnya.', cari: true,
-      isi: (w, r) => tab().usulan(w, { q: { status: ['disetujui', 'ditolak', 'semua'].indexOf(r.q.status) > -1 ? r.q.status : 'disetujui' } }, { dasar: '#/admin/riwayat', pilihan: ['disetujui', 'ditolak', 'semua'] }) },
+    disetujui: { judul: 'Usulan Disetujui', grup: 'Persetujuan', desk: 'Usulan yang sudah diterapkan ke silsilah atau arsip.', cari: true,
+      ekspor: () => eksporUsulan('disetujui'), isi: (w) => tab().usulan(w, { q: { status: 'disetujui' } }, { pilihan: [] }) },
+    ditolak: { judul: 'Usulan Ditolak', grup: 'Persetujuan', desk: 'Usulan yang tidak diterapkan, beserta alasannya.', cari: true,
+      ekspor: () => eksporUsulan('ditolak'), isi: (w) => tab().usulan(w, { q: { status: 'ditolak' } }, { pilihan: [] }) },
+    riwayat: { judul: 'Riwayat Persetujuan', grup: 'Persetujuan', desk: 'Semua usulan dari awal: menunggu, perlu perbaikan, disetujui, dan ditolak.', cari: true,
+      ekspor: (r) => eksporUsulan('semua'),
+      isi: (w, r) => tab().usulan(w, { q: { status: ['semua', 'menunggu', 'perbaikan', 'disetujui', 'ditolak'].indexOf(r.q.status) > -1 ? r.q.status : 'semua' } }, { dasar: '#/admin/riwayat', pilihan: ['semua', 'menunggu', 'perbaikan', 'disetujui', 'ditolak'] }) },
     pengguna: { judul: 'Manajemen Pengguna', grup: 'Sistem', desk: 'Administrator yang dapat membuka panel ini. Tambah admin dari akun keluarga yang sudah aktif.',
       aksi: [['Tambah admin', tambahAdmin, 'plus']], isi: pengguna },
     'hak-akses': { judul: 'Hak Akses', grup: 'Sistem', desk: 'Apa saja yang bisa dilakukan tamu, anggota keluarga, dan admin.', isi: hakAkses },
     log: { judul: 'Log Aktivitas', grup: 'Sistem', desk: 'Jejak setiap perubahan data: siapa, kapan, dan apa yang diubah.', isi: (w) => tab().riwayat(w) },
-    pengaturan: { judul: 'Pengaturan', grup: 'Sistem', desk: 'Identitas situs, leluhur pangkal pohon, akses tamu, kontak, dan kartu makam.', isi: (w) => tab().pengaturan(w) },
+    pengaturan: { judul: 'Pengaturan Website', grup: 'Sistem', desk: 'Identitas situs, leluhur pangkal pohon, akses tamu, kontak, dan kartu makam.', isi: (w) => tab().pengaturan(w) },
     profil: { judul: 'Akun Saya', grup: 'Akun', desk: 'Data akun Anda dan penggantian PIN.', isi: (w) => sematan(w, (m) => K.HALAMAN.akun(m)) }
   };
 
@@ -193,13 +179,14 @@
       '<div class="adm-tirai" id="admTirai" hidden></div>' +
       '<div class="adm-utama"><div class="adm-isi">' +
         '<div class="adm-judul"><div><nav class="adm-remah adm-remah-isi" aria-label="Lokasi halaman">' + remah(h) + '</nav><h1>' + esc(h.judul) + '</h1><p>' + esc(h.desk) + '</p></div>' +
-        '<div class="adm-aksi">' + (h.aksi || []).map((a, i) => '<button class="tombol ' + (a[3] === 'garis' ? 'garis' : '') + '" data-aksi-hal="' + i + '">' + (IK[a[2]] || '') + esc(a[0]) + '</button>').join('') + '</div></div>' +
+        '<div class="adm-aksi">' + ((h.ekspor || EKSPOR[sub]) ? '<button class="tombol garis" data-ekspor title="Unduh data halaman ini sebagai CSV (bisa dibuka di Excel/Google Sheets)">' + IK.ekspor + 'Ekspor CSV</button>' : '') + (h.aksi || []).map((a, i) => '<button class="tombol ' + (a[3] === 'garis' ? 'garis' : '') + '" data-aksi-hal="' + i + '">' + (IK[a[2]] || '') + esc(a[0]) + '</button>').join('') + '</div></div>' +
         (h.statistik ? '<div class="adm-stat" id="admStat">' + h.statistik().map(kartuStat).join('') + '</div>' : '') +
         (h.cari ? '<div class="adm-alat"><label class="adm-cari">' + IK.cari + '<input type="search" class="input" id="admCari" placeholder="Cari di halaman ini…" aria-label="Cari di halaman ini"></label><span class="adm-info" id="admInfo"></span></div>' : '') +
         '<div id="admHal" class="adm-hal adm-hal-' + (sub || 'dasbor') + '"><div class="adm-kerangka"><div class="kerangka" style="height:110px"></div><div class="kerangka" style="height:220px"></div></div></div>' +
       '</div></div></div>';
 
     ikatShell(h);
+    const eb = $('[data-ekspor]'); if (eb) eb.onclick = () => sibuk(eb, () => unduhCsv(sub || 'dasbor', h.ekspor || EKSPOR[sub], r));
     const w = $('#admHal');
     Promise.resolve(h.isi(w, r)).catch((e) => { w.innerHTML = '<div class="kartu kosong">Terjadi kesalahan: ' + esc(e.message) + '</div>'; });
     pasangDaftar(w, h);
@@ -279,7 +266,11 @@
     }
     function terapkan(el) {
       let st = daftar.get(el);
-      if (!st) { st = { hal: 1 }; daftar.set(el, st); new MutationObserver(() => { st.hal = 1; terapkan(el); }).observe(el, { childList: true }); }
+      if (!st) {
+        st = { hal: 1 }; daftar.set(el, st);
+        new MutationObserver(() => { if (st.mengurut) { st.mengurut = false; return; } st.hal = 1; if (st.urut) urutkan(el, st); terapkan(el); }).observe(el, { childList: true });
+        if (el.tagName === 'TBODY') pasangUrut(el, st);
+      }
       const per = el.tagName === 'TBODY' ? 20 : el.classList.contains('kisi-foto') ? 12 : 8;
       const semua = Array.from(el.children).filter((x) => !x.classList.contains('kosong'));
       const q = cariEl ? cariEl.value.toLowerCase().trim() : '';
@@ -309,10 +300,80 @@
       bilah.onclick = (e) => { const b = e.target.closest('[data-hal]'); if (!b || b.disabled) return; st.hal = Number(b.dataset.hal); terapkan(el); jangkar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     }
     function pindai() { kandidat().forEach((el) => terapkan(el)); }
+    /** Pengurutan kolom: klik judul kolom (atau Enter) untuk urut naik/turun. */
+    function urutkan(el, st) {
+      const i = st.urut.i, arah = st.urut.arah, teks = (tr) => { const td = tr.children[i]; return td ? td.textContent.trim() : ''; };
+      const rows = Array.from(el.children).sort((a, b) => arah * teks(a).localeCompare(teks(b), 'id', { numeric: true, sensitivity: 'base' }));
+      st.mengurut = true; rows.forEach((r) => el.appendChild(r));
+    }
+    function pasangUrut(el, st) {
+      const tabel = el.closest('table'); if (!tabel) return;
+      $$('thead th', tabel).forEach((th, i) => {
+        if (!th.textContent.trim()) return;
+        th.classList.add('adm-urut'); th.tabIndex = 0; th.setAttribute('aria-sort', 'none'); th.title = 'Urutkan menurut ' + th.textContent.trim();
+        th.insertAdjacentHTML('beforeend', '<span class="adm-urut-ik" aria-hidden="true"></span>');
+        const jalan = () => {
+          st.urut = { i: i, arah: st.urut && st.urut.i === i ? -st.urut.arah : 1 };
+          $$('thead th', tabel).forEach((x) => { if (x.classList.contains('adm-urut')) x.setAttribute('aria-sort', 'none'); });
+          th.setAttribute('aria-sort', st.urut.arah > 0 ? 'ascending' : 'descending');
+          urutkan(el, st); st.hal = 1; terapkan(el);
+        };
+        th.addEventListener('click', jalan);
+        th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); jalan(); } });
+      });
+    }
     new MutationObserver(() => { kandidat().forEach((el) => { if (!daftar.has(el)) terapkan(el); }); }).observe(akar, { childList: true, subtree: true });
     if (cariEl) cariEl.addEventListener('input', () => { daftar.forEach((st) => { st.hal = 1; }); pindai(); });
     pindai();
   }
+
+  // ================= Ekspor CSV =================
+  const tglFile = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()); };
+  function csv(kolom, baris) {
+    const sel = (v) => { v = v === undefined || v === null ? '' : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    return '\ufeff' + [kolom].concat(baris).map((r) => r.map(sel).join(',')).join('\r\n');
+  }
+  async function unduhCsv(nama, fn, r) {
+    const hasil = await fn(r || {});
+    if (!hasil) return;
+    if (!hasil.baris.length) { notif('Tidak ada data untuk diekspor.', true); return; }
+    const blob = new Blob([csv(hasil.kolom, hasil.baris)], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'kiem-' + nama + '-' + tglFile() + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    notif(hasil.baris.length + ' baris diekspor ke ' + a.download + '.');
+  }
+  const nm = (id) => { const p = Sil.get(id); return p ? p.nama : (id || ''); };
+  async function eksporUsulan(status) {
+    const res = await API.panggil('usulan.daftar', { status: status });
+    if (!res.success) { notif(res.message, true); return null; }
+    const J = K.Kelola.JENIS, ST = { menunggu: 'Menunggu', perbaikan: 'Perlu perbaikan', disetujui: 'Disetujui', ditolak: 'Ditolak' };
+    return { kolom: ['ID', 'Tanggal', 'Pengusul', 'Nomor HP', 'Jenis', 'Untuk', 'Status', 'Keterangan', 'Catatan admin', 'Diproses oleh', 'Tanggal proses'],
+      baris: res.data.usulan.map((u) => [u.id, u.tanggal, u.nama_pengusul, u.no_hp, J[u.jenis] || u.jenis, u.jenis === 'tambah' ? (u.data.nama || '') : u.jenis === 'sejarah' ? (((K.S.arsip || []).find((a) => a.id === u.target_id) || {}).judul || u.target_id) : nm(u.target_id), ST[u.status] || u.status, u.keterangan, u.catatan_admin, u.diproses_oleh, u.diproses_tgl]) };
+  }
+  async function eksporAkun(hanyaAdmin) {
+    const res = await API.panggil('akun.daftar');
+    if (!res.success) { notif(res.message, true); return null; }
+    return { kolom: ['Nama', 'Nomor HP', 'Peran', 'Status', 'Nama di silsilah', 'Terdaftar', 'Masuk terakhir'],
+      baris: res.data.akun.filter((a) => !hanyaAdmin || a.peran === 'admin').map((a) => [a.nama, a.no_hp, a.peran, a.status, nm(a.anggota_id), a.dibuat, a.login_terakhir]) };
+  }
+  const EKSPOR = {
+    anggota: () => ({ kolom: ['ID', 'Nama', 'Panggilan', 'Jenis kelamin', 'Generasi', 'Status', 'Hubungan', 'Ayah', 'Ibu', 'Pasangan', 'Cabang', 'Anak ke-', 'Tempat lahir', 'Tanggal lahir', 'Tanggal wafat', 'Nomor HP', 'Alamat'],
+      baris: Sil.daftar.slice().sort((a, b) => (a.gen || 99) - (b.gen || 99) || a.id.localeCompare(b.id)).map((p) => [p.id, p.nama, p.panggilan, p.jk === 'P' ? 'Perempuan' : 'Laki-laki', p.gen || '', p.wafat ? 'Wafat' : 'Hidup',
+        p.akar === p || (Sil.akar && Sil.akar.id === p.id) ? 'Leluhur' : p.menantu ? 'Pasangan' : p.darah ? 'Keturunan' : 'Belum terhubung', nm(p.ayah_id), nm(p.ibu_id), Sil.pasanganDari(p).map((x) => x.nama).join('; '), p.cabang ? nm(p.cabang) : '', p.anak_ke, p.tempat_lahir, p.tgl_lahir, p.tgl_wafat, p.no_hp, p.alamat]) }),
+    akun: () => eksporAkun(false),
+    pengguna: () => eksporAkun(true),
+    galeri: () => ({ kolom: ['Judul', 'Lokasi', 'Tanggal', 'Akses', 'Tampil', 'Pilihan utama', 'Urutan', 'URL gambar', 'Keterangan'], baris: (K.S.galeri || []).map((x) => [x.judul, x.lokasi, x.tanggal, x.akses, x.tampil, x.unggulan, x.urutan, x.gambar_url, x.keterangan]) }),
+    agenda: () => ({ kolom: ['Jenis', 'Judul', 'Tanggal', 'Jam', 'Lokasi', 'Akses', 'Tampil', 'Jumlah hadir', 'Daftar hadir'], baris: (K.S.agenda || []).map((x) => [x.jenis, x.judul, x.tanggal, x.jam, x.lokasi, x.akses, x.tampil, x.hadir || 0, (x.daftar_hadir || []).join('; ')]) }),
+    kabar: () => ({ kolom: ['Jenis', 'Judul', 'Tanggal', 'Akses', 'Tampil', 'Anggota terkait', 'Ditulis oleh', 'Isi'], baris: (K.S.kabar || []).map((x) => [x.jenis, x.judul, x.tanggal, x.akses, x.tampil, String(x.anggota_id || '').split(',').filter(Boolean).map(nm).join('; '), x.dibuat_oleh, x.isi]) }),
+    arsip: () => ({ kolom: ['ID', 'Judul', 'Tahun', 'Kategori', 'Tampil', 'Urutan', 'Isi'], baris: (K.S.arsip || []).map((x) => [x.id, x.judul, x.tahun, x.kategori, x.tampil, x.urutan, x.isi]) }),
+    usulan: () => eksporUsulan('menunggu'),
+    log: async () => {
+      const res = await API.panggil('log.daftar', { batas: 1000 });
+      if (!res.success) { notif(res.message, true); return null; }
+      const A = K.Kelola.AKSI;
+      return { kolom: ['Waktu', 'Nama', 'Nomor HP', 'Aksi', 'Keterangan'], baris: res.data.log.map((x) => [x.waktu, x.nama, x.no_hp, (A[x.aksi] || [x.aksi])[0], x.detail]) };
+    }
+  };
 
   // ================= Halaman: Dashboard =================
   function kartuStat(s) {
@@ -342,42 +403,77 @@
     const me = Sesi.me || {}, st = Sil.statistik(), kini = hariIni();
     const datang = (K.S.agenda || []).filter((a) => String(a.tanggal) >= kini).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
     const jam = new Date().getHours(), salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
+    // Keluarga inti = pasangan suami-istri yang tercatat (unik)
+    const pasang = new Set();
+    Sil.daftar.forEach((p) => (p.pasangan || []).forEach((q) => pasang.add([p.id, q].sort().join('|'))));
+    const kk = pasang.size;
     w.innerHTML = '<div class="adm-sapa"><div><b>' + salam + ', ' + esc((me.nama || '').split(' ')[0]) + '.</b><span>' + esc(KartuBeranda.tglPanjang(kini)) + '</span></div><a class="tombol garis kecil" href="#/">' + IK.luar + 'Buka situs publik</a></div>' +
-      '<div class="adm-stat" id="dStat">' + [
-        { ik: 'orang', label: 'Anggota tercatat', nilai: st.total, ket: st.hidup + ' hidup · ' + st.wafat + ' wafat', h: '#/admin/anggota' },
-        { ik: 'kotakMasuk', label: 'Usulan menunggu', nilai: '…', ket: 'memuat', h: '#/admin/usulan', nada: 'emas' },
-        { ik: 'akun', label: 'Pendaftaran akun', nilai: '…', ket: 'memuat', h: '#/admin/akun' },
-        { ik: 'agenda', label: 'Agenda mendatang', nilai: datang.length, ket: datang[0] ? KartuBeranda.tglPanjang(datang[0].tanggal) : 'belum ada agenda', h: '#/admin/agenda' }].map(kartuStat).join('') + '</div>' +
+      '<div class="adm-stat adm-stat-6" id="dStat">' + [
+        { ik: 'orang', label: 'Total anggota', nilai: st.total, ket: st.hidup + ' hidup · ' + st.wafat + ' wafat', h: '#/admin/anggota' },
+        { ik: 'hatiPenuh', label: 'Total keluarga', nilai: kk, ket: 'pasangan suami-istri tercatat', h: '#/admin/silsilah' },
+        { ik: 'generasi', label: 'Total generasi', nilai: st.generasi, ket: 'dari leluhur sampai termuda', h: '#/admin/silsilah' },
+        { ik: 'riwayat', label: 'Total usulan', nilai: '…', ket: 'memuat', h: '#/admin/riwayat' },
+        { ik: 'kotakMasuk', label: 'Menunggu persetujuan', nilai: '…', ket: 'memuat', h: '#/admin/usulan' },
+        { ik: 'akun', label: 'Pendaftaran akun', nilai: '…', ket: 'memuat', h: '#/admin/akun' }].map(kartuStat).join('') + '</div>' +
       '<div class="adm-kisi-2">' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.kotakMasuk + 'Perlu tindakan</h2><a href="#/admin/usulan">Lihat semua</a></div><div id="dTindak"><div class="kerangka" style="height:150px"></div></div></section>' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.orang + 'Statistik penambahan anggota</h2><small class="adm-redup">6 bulan terakhir</small></div><div id="dTambah"><div class="kerangka" style="height:150px"></div></div></section>' +
+      '</div>' +
+      '<div class="adm-kisi-2">' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.log + 'Aktivitas terbaru</h2><a href="#/admin/log">Log lengkap</a></div><div id="dLog"><div class="kerangka" style="height:150px"></div></div></section>' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.riwayat + 'Riwayat perubahan data</h2><a href="#/admin/log">Semua</a></div><div id="dUbah"><div class="kerangka" style="height:150px"></div></div></section>' +
       '</div>' +
       '<div class="adm-kisi-3">' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.pohon + 'Sebaran per generasi</h2><a href="#/admin/silsilah">Pohon</a></div>' + sebaranGenerasi() + '</section>' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.galeri + 'Konten situs</h2></div><ul class="adm-ringkas">' +
           [['galeri', 'Foto galeri', (K.S.galeri || []).length, '#/admin/galeri'], ['kabar', 'Kabar keluarga', (K.S.kabar || []).length, '#/admin/kabar'], ['arsip', 'Arsip sejarah', (K.S.arsip || []).length, '#/admin/arsip'], ['agenda', 'Agenda', (K.S.agenda || []).length, '#/admin/agenda']]
-            .map((x) => '<li><a href="' + x[3] + '">' + IK[x[0]] + '<span>' + x[1] + '</span><b>' + x[2] + '</b></a></li>').join('') + '</ul></section>' +
+            .map((x) => '<li><a href="' + x[3] + '">' + IK[x[0]] + '<span>' + x[1] + '</span><b>' + x[2] + '</b></a></li>').join('') + '</ul>' +
+          (datang[0] ? '<p class="adm-redup" style="margin:12px 0 0">' + IK.agenda + ' Agenda terdekat: <b>' + esc(datang[0].judul) + '</b>, ' + esc(KartuBeranda.tglPanjang(datang[0].tanggal).split(' · ')[0]) + '</p>' : '') + '</section>' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.plus + 'Pintasan</h2></div><div class="adm-pintasan">' +
           [['orang', 'Tambah anggota', '#/admin/anggota', 'tambah'], ['kabar', 'Tulis kabar', '#/admin/kabar'], ['agenda', 'Buat agenda', '#/admin/agenda'], ['galeri', 'Unggah foto', '#/admin/galeri'], ['akun', 'Buat akun', '#/admin/akun'], ['gerigi', 'Pengaturan', '#/admin/pengaturan']]
             .map((x) => '<a href="' + x[2] + '"' + (x[3] ? ' data-pintas="tambah"' : '') + '>' + IK[x[0]] + '<span>' + x[1] + '</span></a>').join('') + '</div></section>' +
       '</div>';
     const pt = $('[data-pintas]', w); if (pt) pt.addEventListener('click', (e) => { e.preventDefault(); tambahAnggota(); });
 
-    const [u, a, lg] = await Promise.all([API.panggil('usulan.daftar', { status: 'menunggu' }), API.panggil('akun.daftar'), API.panggil('log.daftar', { batas: 60 })]);
+    const [u, a, lg] = await Promise.all([API.panggil('usulan.daftar', { status: 'semua' }), API.panggil('akun.daftar'), API.panggil('log.daftar', { batas: 500 })]);
     if (!$('#dStat')) return;
-    const lu = u.success ? u.data.usulan : [], la = a.success ? a.data.akun.filter((x) => x.status === 'menunggu') : [];
+    const semuaU = u.success ? u.data.usulan : [];
+    const lu = semuaU.filter((x) => x.status === 'menunggu'), la = a.success ? a.data.akun.filter((x) => x.status === 'menunggu') : [];
     K.S.notifAdmin = { usulan: lu, akun: la }; K.S.lencanaAdmin = lu.length + la.length; perbaruiLencana();
     const kartu = $$('.adm-statk', $('#dStat'));
-    kartu[1].outerHTML = kartuStat({ ik: 'kotakMasuk', label: 'Usulan menunggu', nilai: lu.length, ket: lu.length ? 'perlu keputusan Anda' : 'semua sudah diproses', h: '#/admin/usulan', nada: lu.length ? 'emas' : '' });
-    kartu[2].outerHTML = kartuStat({ ik: 'akun', label: 'Pendaftaran akun', nilai: la.length, ket: a.success ? a.data.akun.filter((x) => x.status === 'aktif').length + ' akun aktif' : '', h: '#/admin/akun', nada: la.length ? 'emas' : '' });
+    const nP = semuaU.filter((x) => x.status === 'perbaikan').length;
+    kartu[3].outerHTML = kartuStat({ ik: 'riwayat', label: 'Total usulan', nilai: semuaU.length, ket: semuaU.filter((x) => x.status === 'disetujui').length + ' disetujui · ' + semuaU.filter((x) => x.status === 'ditolak').length + ' ditolak', h: '#/admin/riwayat' });
+    kartu[4].outerHTML = kartuStat({ ik: 'kotakMasuk', label: 'Menunggu persetujuan', nilai: lu.length, ket: lu.length ? 'perlu keputusan Anda' + (nP ? ' · ' + nP + ' perlu perbaikan' : '') : (nP ? nP + ' menunggu perbaikan pengusul' : 'semua sudah diproses'), h: '#/admin/usulan', nada: lu.length ? 'emas' : '' });
+    kartu[5].outerHTML = kartuStat({ ik: 'akun', label: 'Pendaftaran akun', nilai: la.length, ket: a.success ? a.data.akun.filter((x) => x.status === 'aktif').length + ' akun aktif' : '', h: '#/admin/akun', nada: la.length ? 'emas' : '' });
+
     const J = K.Kelola.JENIS;
-    const tindak = lu.slice(0, 4).map((x) => { const t = Sil.get(x.target_id); return '<li><span class="adm-tanda ' + (x.jenis === 'hapus' ? 'merah' : 'emas') + '">' + IK.kotakMasuk + '</span><div><b>' + esc(J[x.jenis] + ': ' + (x.jenis === 'tambah' ? (x.data.nama || '—') : (t ? t.nama : x.target_id))) + '</b><small>oleh ' + esc(x.nama_pengusul) + ' · ' + esc(x.tanggal) + '</small></div><a class="tombol kecil" href="#/admin/usulan">Tinjau</a></li>'; })
+    const tindak = lu.slice(0, 4).map((x) => { const t = Sil.get(x.target_id); const judul = x.jenis === 'tambah' ? (x.data.nama || '—') : x.jenis === 'sejarah' ? (((K.S.arsip || []).find((r) => r.id === x.target_id) || {}).judul || x.target_id) : (t ? t.nama : x.target_id); return '<li><span class="adm-tanda ' + (x.jenis === 'hapus' ? 'merah' : 'emas') + '">' + IK.kotakMasuk + '</span><div><b>' + esc((J[x.jenis] || x.jenis) + ': ' + judul) + '</b><small>oleh ' + esc(x.nama_pengusul) + ' · ' + esc(x.tanggal) + '</small></div><a class="tombol kecil" href="#/admin/usulan">Tinjau</a></li>'; })
       .concat(la.slice(0, 3).map((x) => '<li><span class="adm-tanda">' + IK.akun + '</span><div><b>' + esc(x.nama) + ' mendaftar</b><small>' + esc(x.no_hp) + ' · ' + esc(x.dibuat) + '</small></div><a class="tombol garis kecil" href="#/admin/akun">Periksa</a></li>'));
     $('#dTindak').innerHTML = tindak.length ? '<ul class="adm-daftar-ringkas">' + tindak.join('') + '</ul>' : '<div class="adm-kosong">' + IK.centang + '<b>Semua beres</b><span>Tidak ada usulan atau pendaftaran yang menunggu.</span></div>';
+
+    // Penambahan anggota per bulan: usulan "tambah" yang disetujui + penambahan langsung oleh admin (log)
+    const log = lg.success ? lg.data.log : [];
+    const bulan = [];
+    const d0 = new Date(); d0.setDate(1);
+    for (let i = 5; i >= 0; i--) { const d = new Date(d0.getFullYear(), d0.getMonth() - i, 1); bulan.push({ k: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), t: d.toLocaleDateString('id-ID', { month: 'short' }), n: 0 }); }
+    const tambahKe = (waktu) => { const b = bulan.find((x) => String(waktu || '').slice(0, 7) === x.k); if (b) b.n++; };
+    semuaU.filter((x) => x.jenis === 'tambah' && x.status === 'disetujui').forEach((x) => tambahKe(x.diproses_tgl));
+    log.filter((x) => x.aksi === 'ANGGOTA_TAMBAH').forEach((x) => tambahKe(x.waktu));
+    const total = bulan.reduce((n, b) => n + b.n, 0), maks = Math.max(1, ...bulan.map((b) => b.n));
+    $('#dTambah').innerHTML = '<div class="adm-grafik" role="img" aria-label="Penambahan anggota per bulan: ' + bulan.map((b) => b.t + ' ' + b.n).join(', ') + '">' +
+      bulan.map((b) => '<div class="adm-grafik-kol" title="' + b.t + ': ' + b.n + ' anggota"><b>' + b.n + '</b><i style="height:' + Math.max(4, Math.round(b.n / maks * 100)) + '%"></i><span>' + b.t + '</span></div>').join('') + '</div>' +
+      '<p class="adm-redup" style="margin:10px 0 0">' + (total ? '<b>' + total + ' anggota</b> ditambahkan dalam 6 bulan terakhir (lewat usulan yang disetujui dan input admin).' : 'Belum ada penambahan anggota tercatat dalam 6 bulan terakhir.') + '</p>';
+
     const AKSI = K.Kelola.AKSI;
-    const lgs = lg.success ? lg.data.log.filter((x) => x.aksi !== 'MASUK').slice(0, 6) : [];
+    const lgs = log.filter((x) => x.aksi !== 'MASUK').slice(0, 6);
     $('#dLog').innerHTML = lgs.length ? '<ul class="adm-linimasa">' + lgs.map((x) => { const ak = AKSI[x.aksi] || [x.aksi, 'abu']; return '<li><span class="adm-linimasa-titik ' + ak[1] + '"></span><div><b>' + esc(x.nama || x.no_hp) + '</b> <span class="lencana ' + ak[1] + '">' + esc(ak[0]) + '</span><small>' + esc(x.waktu) + '</small></div></li>'; }).join('') + '</ul>'
       : '<div class="adm-kosong">' + IK.log + '<b>Belum ada aktivitas</b><span>Perubahan data akan tercatat di sini.</span></div>';
+    const DATA = ['ANGGOTA_TAMBAH', 'ANGGOTA_UBAH', 'ANGGOTA_HAPUS', 'USULAN_LANGSUNG', 'PROSES_USULAN', 'ARSIP_TAMBAH', 'ARSIP_HAPUS'];
+    const ubah = log.filter((x) => DATA.indexOf(x.aksi) > -1).slice(0, 6);
+    const ket = (t) => String(t || '').replace(/\bA\d{4}\b/g, (id) => { const o = Sil.get(id); return o ? o.nama : id; });
+    $('#dUbah').innerHTML = ubah.length ? '<div class="tabel-wadah adm-tanpa-hal"><table class="tabel adm-tabel-ringkas"><thead><tr><th>Waktu</th><th>Oleh</th><th>Perubahan</th></tr></thead><tbody>' +
+      ubah.map((x) => { const ak = AKSI[x.aksi] || [x.aksi, 'abu']; return '<tr><td style="white-space:nowrap;color:var(--redup)">' + esc(String(x.waktu).slice(0, 16)) + '</td><td><b>' + esc(x.nama || x.no_hp) + '</b></td><td><span class="lencana ' + ak[1] + '">' + esc(ak[0]) + '</span> ' + esc(ket(x.detail)) + '</td></tr>'; }).join('') + '</tbody></table></div>'
+      : '<div class="adm-kosong">' + IK.riwayat + '<b>Belum ada perubahan data</b><span>Penambahan, perubahan, dan penghapusan data akan tercatat di sini.</span></div>';
   }
   function sebaranGenerasi() {
     const per = {};

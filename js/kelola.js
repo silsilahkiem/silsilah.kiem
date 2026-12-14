@@ -11,8 +11,16 @@
     status: 'Status', tempat_lahir: 'Tempat lahir', tgl_lahir: 'Tanggal lahir', tgl_wafat: 'Wafat', no_hp: 'Nomor HP', alamat: 'Alamat', foto_url: 'Foto', catatan: 'Catatan'
   };
   const URUTAN = Object.keys(LABEL);
-  const JENIS = { tambah: 'Tambah anggota', ubah: 'Perbaiki data', hapus: 'Hapus data' };
-  const STATUS = { menunggu: '<span class="lencana emas">Menunggu</span>', disetujui: '<span class="lencana hijau">Disetujui</span>', ditolak: '<span class="lencana merah">Ditolak</span>' };
+  const JENIS = { tambah: 'Tambah anggota', ubah: 'Perbaiki data', hubungan: 'Usulan hubungan', sejarah: 'Perbaikan sejarah', hapus: 'Hapus data' };
+  const STATUS = { menunggu: '<span class="lencana emas">Menunggu</span>', perbaikan: '<span class="lencana">Perlu perbaikan</span>', disetujui: '<span class="lencana hijau">Disetujui</span>', ditolak: '<span class="lencana merah">Ditolak</span>' };
+  const LABEL_SEJARAH = { judul: 'Judul', tahun: 'Tahun', kategori: 'Kategori', isi: 'Isi kisah' };
+  /** Tabel perbandingan untuk usulan perbaikan arsip sejarah. */
+  function tabelSejarah(arsip, data) {
+    const k = Object.keys(LABEL_SEJARAH).filter((x) => data[x] !== undefined);
+    if (!k.length) return '';
+    const v = (t, x) => t === 'isi' ? esc(String(x || '').slice(0, 400)) + (String(x || '').length > 400 ? '…' : '') : esc(x || '—');
+    return '<table class="beda">' + k.map((x) => '<tr><td>' + LABEL_SEJARAH[x] + '</td><td>' + (arsip ? '<span class="lama">' + v(x, arsip[x]) + '</span> → ' : '') + '<span class="baru">' + v(x, data[x]) + '</span></td></tr>').join('') + '</table>';
+  }
   const ids = (v) => String(v || '').split(/[,;\s]+/).filter(Boolean);
 
   function nilaiTampil(k, v) {
@@ -48,87 +56,186 @@
     return r.data.url;
   }
 
-  // ================= Formulir anggota =================
+  // ================= Formulir anggota (8 bagian) =================
+  const BAGIAN_FORM = [
+    ['01', 'Identitas Anggota', 'Nama sesuai dokumen resmi dan jenis kelamin.'],
+    ['02', 'Informasi Kelahiran', 'Tempat dan tanggal lahir. Tahun saja juga boleh.'],
+    ['03', 'Status Kehidupan', 'Masih hidup atau telah wafat.'],
+    ['04', 'Informasi Keluarga', 'Urutan kelahiran, kontak, domisili, dan catatan.'],
+    ['05', 'Hubungan Orang Tua', 'Hubungkan ke ayah dan/atau ibu yang sudah tercatat.'],
+    ['06', 'Hubungan Pasangan', 'Suami atau istri; boleh lebih dari satu.'],
+    ['07', 'Dokumentasi Foto', 'Foto wajah yang jelas, otomatis diperkecil sebelum diunggah.'],
+    ['08', 'Konfirmasi Data', 'Periksa ringkasan sebelum menyimpan.']
+  ];
+  const POLA_TGL = /^\d{4}(-\d{2}(-\d{2})?)?$/;
   /**
+   * Formulir tambah/perbaiki anggota dalam 8 bagian bernomor.
    * @param wadah elemen tempat formulir
    * @param awal  data awal (objek anggota)
    * @param targetId id orang yang sedang diubah (kosong jika baru)
+   * @returns {{baca, atur, periksa, simpanDraf, hapusDraf}}
    */
   function formAnggota(wadah, awal, targetId) {
     awal = awal || {};
+    const kunciDraf = 'kiem_draf_anggota_' + (targetId || 'baru');
+    const uid = 'fa' + Math.random().toString(36).slice(2, 7);
     const v = (k) => esc(awal[k] || '');
-    wadah.innerHTML =
-      '<div class="form">' +
-      '<div class="form-2"><label class="isian"><span>Nama lengkap *</span><input class="input" data-f="nama" value="' + v('nama') + '" maxlength="120"></label>' +
-      '<label class="isian"><span>Nama panggilan</span><input class="input" data-f="panggilan" value="' + v('panggilan') + '" maxlength="60"></label></div>' +
-      '<div class="isian"><span>Jenis kelamin</span><div class="pilihan-radio"><label><input type="radio" name="jk_' + (targetId || 'baru') + '" value="L"' + (awal.jk !== 'P' ? ' checked' : '') + '> Laki-laki</label><label><input type="radio" name="jk_' + (targetId || 'baru') + '" value="P"' + (awal.jk === 'P' ? ' checked' : '') + '> Perempuan</label></div></div>' +
-      '<div class="form-2"><label class="isian"><span>Tempat lahir</span><input class="input" data-f="tempat_lahir" value="' + v('tempat_lahir') + '"></label>' +
-      '<label class="isian"><span>Tanggal lahir</span><input class="input" data-f="tgl_lahir" value="' + v('tgl_lahir') + '" placeholder="TTTT-BB-HH atau tahun saja"><small>Contoh: 1975-08-17, atau 1975 bila hanya tahun yang diketahui.</small></label></div>' +
-      '<div class="form-2"><label class="isian"><span>Status</span><select class="input" data-f="status"><option value="Hidup">Masih hidup</option><option value="Wafat"' + (/wafat/i.test(awal.status) ? ' selected' : '') + '>Telah wafat</option></select></label>' +
-      '<label class="isian" data-wafat><span>Tanggal / tahun wafat</span><input class="input" data-f="tgl_wafat" value="' + v('tgl_wafat') + '" placeholder="TTTT-BB-HH atau tahun"></label></div>' +
-      '<div class="pemisah" style="margin:6px 0 0">Hubungan keluarga</div>' +
-      '<div class="form-2"><div class="isian"><span>Ayah</span><div data-p="ayah"></div></div><div class="isian"><span>Ibu</span><div data-p="ibu"></div></div></div>' +
-      '<div class="isian"><span>Pasangan (suami/istri)</span><div class="daftar-kerabat" data-pas-daftar style="margin-bottom:6px"></div><div data-p="pasangan"></div></div>' +
-      '<label class="isian" style="max-width:200px"><span>Anak ke-</span><input class="input" data-f="anak_ke" type="number" min="1" max="30" value="' + v('anak_ke') + '"></label>' +
-      '<div class="pemisah" style="margin:6px 0 0">Kontak & lainnya</div>' +
-      '<div class="form-2"><label class="isian"><span>Nomor HP</span><input class="input" data-f="no_hp" type="tel" value="' + v('no_hp') + '" placeholder="08xx"></label>' +
-      '<label class="isian"><span>Alamat / domisili</span><input class="input" data-f="alamat" value="' + v('alamat') + '"></label></div>' +
-      '<div class="isian"><span>Foto</span><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span data-pratinjau></span><label class="tombol garis kecil" style="cursor:pointer">Pilih foto<input type="file" accept="image/*" data-foto hidden></label><button type="button" class="tombol hantu kecil" data-hapus-foto>Hapus foto</button></div></div>' +
-      '<label class="isian"><span>Catatan</span><textarea class="input" data-f="catatan" maxlength="1500" placeholder="Pekerjaan, riwayat singkat, atau hal lain yang perlu diingat keluarga">' + v('catatan') + '</textarea></label>' +
+    const bag = (i, isi, opsi) => {
+      const b = BAGIAN_FORM[i];
+      return '<section class="fa-bagian" id="' + uid + '-' + b[0] + '" aria-labelledby="' + uid + '-j' + b[0] + '"><header><span class="fa-no">' + b[0] + '</span><div><h4 id="' + uid + '-j' + b[0] + '">' + b[1] + (opsi && opsi.opsional ? ' <small>opsional</small>' : '') + '</h4><p>' + b[2] + '</p></div></header><div class="fa-isi">' + isi + '</div></section>';
+    };
+    const wajib = ' <b class="wajib" aria-hidden="true">*</b>';
+    const isian = (f, label, attr, bantu) => '<label class="isian" data-isian="' + f + '"><span>' + label + '</span><input class="input" data-f="' + f + '" value="' + v(f) + '" ' + (attr || '') + '>' + (bantu ? '<small>' + bantu + '</small>' : '') + '<em class="galat-isian" hidden></em></label>';
+    wadah.innerHTML = '<div class="fa">' +
+      '<nav class="fa-nav" aria-label="Bagian formulir">' + BAGIAN_FORM.map((b) => '<a href="#" data-ke-bagian="' + b[0] + '"><span>' + b[0] + '</span>' + b[1] + '</a>').join('') + '</nav>' +
+      '<div class="fa-draf" hidden></div>' +
+      bag(0, '<div class="form-2">' + isian('nama', 'Nama lengkap' + wajib, 'maxlength="120" autocomplete="off" aria-required="true"', 'Tanpa gelar Alm./Almh.; sebutan itu ditambahkan otomatis.') + isian('panggilan', 'Nama panggilan', 'maxlength="60"', 'Nama yang biasa dipakai keluarga.') + '</div>' +
+        '<div class="isian"><span>Jenis kelamin' + wajib + '</span><div class="pilihan-radio" role="radiogroup"><label><input type="radio" name="jk_' + uid + '" value="L"' + (awal.jk !== 'P' ? ' checked' : '') + '> Laki-laki</label><label><input type="radio" name="jk_' + uid + '" value="P"' + (awal.jk === 'P' ? ' checked' : '') + '> Perempuan</label></div></div>') +
+      bag(1, '<div class="form-2">' + isian('tempat_lahir', 'Tempat lahir', 'maxlength="80" placeholder="Contoh: Ternate"') + isian('tgl_lahir', 'Tanggal lahir', 'placeholder="TTTT-BB-HH atau TTTT" inputmode="numeric"', 'Contoh: 1975-08-17, atau 1975 bila hanya tahun yang diketahui.') + '</div>') +
+      bag(2, '<div class="form-2"><label class="isian"><span>Status</span><select class="input" data-f="status"><option value="Hidup">Masih hidup</option><option value="Wafat"' + (/wafat/i.test(awal.status) ? ' selected' : '') + '>Telah wafat</option></select></label>' +
+        '<div data-wafat>' + isian('tgl_wafat', 'Tanggal / tahun wafat', 'placeholder="TTTT-BB-HH atau TTTT" inputmode="numeric"', 'Dipakai untuk pengingat haul.') + '</div></div>') +
+      bag(3, '<div class="form-2">' + isian('anak_ke', 'Anak ke-', 'type="number" min="1" max="30"', 'Urutan di antara saudara kandung.') + isian('no_hp', 'Nomor HP', 'type="tel" placeholder="08xx xxxx xxxx" autocomplete="off"', 'Hanya terlihat oleh keluarga yang sudah masuk.') + '</div>' +
+        isian('alamat', 'Alamat / domisili', 'maxlength="300" placeholder="Kota atau alamat singkat"') +
+        '<label class="isian"><span>Catatan keluarga</span><textarea class="input" data-f="catatan" maxlength="1500" placeholder="Pekerjaan, riwayat singkat, atau hal lain yang perlu diingat keluarga">' + v('catatan') + '</textarea></label>', { opsional: true }) +
+      bag(4, '<div class="form-2"><div class="isian" data-isian="ayah_id"><span>Ayah</span><div data-p="ayah"></div><small>Ketik nama untuk mencari. Hanya laki-laki yang tampil.</small><em class="galat-isian" hidden></em></div>' +
+        '<div class="isian" data-isian="ibu_id"><span>Ibu</span><div data-p="ibu"></div><small>Bila ayah punya satu istri, ibu terisi otomatis.</small><em class="galat-isian" hidden></em></div></div>') +
+      bag(5, '<div class="isian"><span>Pasangan (suami/istri)</span><div class="daftar-kerabat" data-pas-daftar></div><div data-p="pasangan"></div><small>Pasangan otomatis tercatat timbal balik di kedua data.</small></div>', { opsional: true }) +
+      bag(6, '<div class="fa-foto"><span class="fa-foto-pratinjau" data-pratinjau></span><div class="fa-foto-aksi"><label class="tombol garis kecil fa-unggah">' + (K.IKON.foto || '') + '<span>Pilih foto</span><input type="file" accept="image/*" data-foto hidden></label><button type="button" class="tombol hantu kecil" data-hapus-foto>Hapus foto</button><small>JPG/PNG, akan diperkecil menjadi maks. 640 px.</small></div></div>', { opsional: true }) +
+      bag(7, '<div class="fa-ringkas" data-ringkas></div><div class="fa-draf-aksi"><button type="button" class="tombol garis kecil" data-simpan-draf>' + (K.IKON.simpan || '') + 'Simpan draf</button><small data-info-draf>Draf disimpan di perangkat ini saja.</small></div>') +
       '</div>';
 
     let foto = awal.foto_url || '';
     let pasangan = ids(awal.pasangan_id);
-    const jk = () => (wadah.querySelector('input[type=radio]:checked') || {}).value || 'L';
+    const jk = () => (wadah.querySelector('input[name="jk_' + uid + '"]:checked') || {}).value || 'L';
+    const f = (k) => wadah.querySelector('[data-f="' + k + '"]');
     const pratinjau = () => {
-      wadah.querySelector('[data-pratinjau]').innerHTML = foto ? '<img src="' + esc(foto) + '" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:2px solid var(--emas)" referrerpolicy="no-referrer">' : avatar({ nama: wadah.querySelector('[data-f=nama]').value || '?', jk: jk() });
+      wadah.querySelector('[data-pratinjau]').innerHTML = foto ? '<img src="' + esc(foto) + '" alt="Pratinjau foto" referrerpolicy="no-referrer">' : avatar({ nama: f('nama').value || '?', jk: jk() });
       wadah.querySelector('[data-hapus-foto]').hidden = !foto;
     };
-    pratinjau();
     wadah.querySelector('[data-foto]').addEventListener('change', async (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      const lbl = e.target.closest('label'); lbl.firstChild.textContent = 'Mengunggah…';
-      try { foto = await unggahFoto(f, 640); pratinjau(); notif('Foto terunggah.'); } catch (x) { notif(x.message, true); }
-      lbl.firstChild.textContent = 'Pilih foto'; e.target.value = '';
+      const file = e.target.files[0]; if (!file) return;
+      const lbl = e.target.closest('label'), teks = lbl.querySelector('span');
+      // pratinjau lokal seketika, lalu unggah
+      try { const lokal = await kecilkanFoto(file, 320); wadah.querySelector('[data-pratinjau]').innerHTML = '<img src="' + lokal + '" alt="Pratinjau foto" class="memuat-foto">'; } catch (x) { notif(x.message, true); e.target.value = ''; return; }
+      teks.textContent = 'Mengunggah…'; lbl.classList.add('sibuk');
+      try { foto = await unggahFoto(file, 640); notif('Foto terunggah.'); } catch (x) { notif(x.message, true); }
+      pratinjau(); ringkas();
+      teks.textContent = 'Pilih foto'; lbl.classList.remove('sibuk'); e.target.value = '';
     });
-    wadah.querySelector('[data-hapus-foto]').onclick = () => { foto = ''; pratinjau(); };
+    wadah.querySelector('[data-hapus-foto]').onclick = () => { foto = ''; pratinjau(); ringkas(); };
 
-    const elWafat = wadah.querySelector('[data-wafat]'), selStatus = wadah.querySelector('[data-f=status]');
-    const atur = () => { elWafat.style.visibility = selStatus.value === 'Wafat' ? 'visible' : 'hidden'; };
-    selStatus.addEventListener('change', atur); atur();
+    const elWafat = wadah.querySelector('[data-wafat]'), selStatus = f('status');
+    const atur = () => { elWafat.hidden = selStatus.value !== 'Wafat'; };
+    selStatus.addEventListener('change', () => { atur(); ringkas(); }); atur();
 
     const bukanDiri = (p) => p.id !== targetId;
     let pIbu;
     const pAyah = pemilih(wadah.querySelector('[data-p=ayah]'), {
       nilai: awal.ayah_id, placeholder: 'Cari nama ayah…', saring: (p) => p.jk !== 'P' && bukanDiri(p),
-      onUbah: (id) => { const a = Sil.get(id); if (a && !pIbu.get() && a.pasangan.length === 1) pIbu.set(a.pasangan[0]); }
+      onUbah: (id) => { const a = Sil.get(id); if (a && !pIbu.get() && a.pasangan.length === 1) pIbu.set(a.pasangan[0]); ringkas(); }
     });
     pIbu = pemilih(wadah.querySelector('[data-p=ibu]'), {
       nilai: awal.ibu_id, placeholder: 'Cari nama ibu…', saring: (p) => p.jk !== 'L' && bukanDiri(p),
-      onUbah: (id) => { const a = Sil.get(id); if (a && !pAyah.get() && a.pasangan.length === 1) pAyah.set(a.pasangan[0]); }
+      onUbah: (id) => { const a = Sil.get(id); if (a && !pAyah.get() && a.pasangan.length === 1) pAyah.set(a.pasangan[0]); ringkas(); }
     });
     function gambarPasangan() {
       wadah.querySelector('[data-pas-daftar]').innerHTML = pasangan.map((id) => {
         const p = Sil.get(id);
-        return '<span class="kerabat">' + avatar(p) + esc(p ? Sil.sebutan(p) : id) + ' <button type="button" data-lepas="' + esc(id) + '" class="tombol hantu kecil" style="padding:0 4px" aria-label="Lepas">×</button></span>';
+        return '<span class="kerabat">' + avatar(p) + esc(p ? Sil.sebutan(p) : id) + ' <button type="button" data-lepas="' + esc(id) + '" class="tombol hantu kecil" style="padding:0 4px" aria-label="Lepas pasangan">×</button></span>';
       }).join('');
-      $$('[data-lepas]', wadah).forEach((b) => b.onclick = () => { pasangan = pasangan.filter((x) => x !== b.dataset.lepas); gambarPasangan(); });
+      $$('[data-lepas]', wadah).forEach((b) => b.onclick = () => { pasangan = pasangan.filter((x) => x !== b.dataset.lepas); gambarPasangan(); ringkas(); });
     }
     const pPas = pemilih(wadah.querySelector('[data-p=pasangan]'), {
       placeholder: '+ Tambah pasangan (cari nama)…', saring: (p) => bukanDiri(p) && pasangan.indexOf(p.id) === -1,
-      onUbah: (id) => { if (id) { pasangan.push(id); gambarPasangan(); setTimeout(() => pPas.set(''), 0); } }
+      onUbah: (id) => { if (id) { pasangan.push(id); gambarPasangan(); ringkas(); setTimeout(() => pPas.set(''), 0); } }
     });
     gambarPasangan();
 
+    function baca() {
+      const d = {};
+      $$('[data-f]', wadah).forEach((el) => { d[el.dataset.f] = el.value.trim(); });
+      d.jk = jk(); d.ayah_id = pAyah.get(); d.ibu_id = pIbu.get(); d.pasangan_id = pasangan.join(','); d.foto_url = foto;
+      if (d.status !== 'Wafat') d.tgl_wafat = '';
+      return d;
+    }
+    // ---------- Validasi ----------
+    function tandai(k, pesan) {
+      const box = wadah.querySelector('[data-isian="' + k + '"]'); if (!box) return;
+      const em = box.querySelector('.galat-isian'), inp = box.querySelector('.input');
+      box.classList.toggle('salah', !!pesan); if (inp) inp.setAttribute('aria-invalid', pesan ? 'true' : 'false');
+      if (em) { em.hidden = !pesan; em.textContent = pesan || ''; }
+    }
+    function aturan(d) {
+      const g = {};
+      const kini = new Date().getFullYear();
+      if (String(d.nama).length < 2) g.nama = 'Nama lengkap wajib diisi (minimal 2 huruf).';
+      ['tgl_lahir', 'tgl_wafat'].forEach((k) => {
+        if (!d[k]) return;
+        if (!POLA_TGL.test(d[k])) g[k] = 'Gunakan format TTTT-BB-HH atau tahun saja (TTTT).';
+        else if (Number(d[k].slice(0, 4)) > kini || Number(d[k].slice(0, 4)) < 1700) g[k] = 'Tahun tidak masuk akal.';
+      });
+      if (!g.tgl_lahir && !g.tgl_wafat && d.tgl_lahir && d.tgl_wafat && d.tgl_wafat < d.tgl_lahir.slice(0, d.tgl_wafat.length)) g.tgl_wafat = 'Tanggal wafat lebih awal dari tanggal lahir.';
+      if (d.no_hp && !/^(\+?62|0)8\d{7,12}$/.test(d.no_hp.replace(/[\s-]/g, ''))) g.no_hp = 'Nomor HP tidak valid. Contoh: 0812 3456 7890.';
+      if (d.anak_ke && !(Number(d.anak_ke) >= 1 && Number(d.anak_ke) <= 30)) g.anak_ke = 'Isi angka 1–30.';
+      if (d.ayah_id && d.ayah_id === d.ibu_id) g.ibu_id = 'Ayah dan ibu tidak boleh orang yang sama.';
+      if (pasangan.some((p) => p === d.ayah_id || p === d.ibu_id)) g.ayah_id = 'Pasangan tidak boleh sekaligus orang tua.';
+      return g;
+    }
+    function periksa() {
+      const d = baca(), g = aturan(d);
+      ['nama', 'tgl_lahir', 'tgl_wafat', 'no_hp', 'anak_ke', 'ayah_id', 'ibu_id'].forEach((k) => tandai(k, g[k]));
+      const k = Object.keys(g)[0];
+      if (k) { const el = wadah.querySelector('[data-isian="' + k + '"]'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); const inp = el.querySelector('input'); if (inp) setTimeout(() => inp.focus(), 250); } return g[k]; }
+      return '';
+    }
+    wadah.addEventListener('focusout', (e) => { const el = e.target.closest('[data-f]'); if (!el) return; const k = el.dataset.f, g = aturan(baca()); if (['nama', 'tgl_lahir', 'tgl_wafat', 'no_hp', 'anak_ke'].indexOf(k) > -1) tandai(k, el.value ? g[k] : (k === 'nama' ? g[k] : '')); });
+
+    // ---------- Ringkasan (bagian 08) ----------
+    function ringkas() {
+      const d = baca(), nm = (id) => { const p = Sil.get(id); return p ? Sil.sebutan(p) : ''; };
+      const baris = [['Nama', d.nama ? d.nama + (d.panggilan ? ' (“' + d.panggilan + '”)' : '') : ''], ['Jenis kelamin', d.jk === 'P' ? 'Perempuan' : 'Laki-laki'],
+        ['Lahir', [d.tempat_lahir, d.tgl_lahir].filter(Boolean).join(', ')], ['Status', d.status === 'Wafat' ? 'Telah wafat' + (d.tgl_wafat ? ' (' + d.tgl_wafat + ')' : '') : 'Masih hidup'],
+        ['Orang tua', [nm(d.ayah_id), nm(d.ibu_id)].filter(Boolean).join(' & ')], ['Pasangan', pasangan.map(nm).filter(Boolean).join(', ')], ['Foto', d.foto_url ? 'Ada' : '']];
+      const kunci = ['nama', 'tgl_lahir', 'tempat_lahir', 'ayah_id', 'foto_url'], terisi = kunci.filter((k) => d[k]).length;
+      wadah.querySelector('[data-ringkas]').innerHTML = '<div class="fa-lengkap"><span>Kelengkapan data</span><i><em style="width:' + Math.round(terisi / kunci.length * 100) + '%"></em></i><b>' + terisi + '/' + kunci.length + '</b></div>' +
+        '<dl>' + baris.map((x) => '<dt>' + x[0] + '</dt><dd>' + (x[1] ? esc(x[1]) : '<span class="kosong-isian">belum diisi</span>') + '</dd>').join('') + '</dl>';
+    }
+    wadah.addEventListener('input', () => { clearTimeout(wadah._r); wadah._r = setTimeout(ringkas, 150); });
+    wadah.addEventListener('change', ringkas);
+
+    // ---------- Draf ----------
+    const draf = {
+      ambil() { try { return JSON.parse(localStorage.getItem(kunciDraf) || 'null'); } catch (e) { return null; } },
+      simpan() { try { localStorage.setItem(kunciDraf, JSON.stringify({ waktu: new Date().toISOString(), data: baca() })); return true; } catch (e) { return false; } },
+      hapus() { try { localStorage.removeItem(kunciDraf); } catch (e) { /* abaikan */ } }
+    };
+    function isiDari(d) {
+      Object.keys(d).forEach((k) => { const el = f(k); if (el) el.value = d[k] || ''; });
+      const r = wadah.querySelector('input[name="jk_' + uid + '"][value="' + (d.jk === 'P' ? 'P' : 'L') + '"]'); if (r) r.checked = true;
+      pAyah.set(d.ayah_id || ''); pIbu.set(d.ibu_id || ''); pasangan = ids(d.pasangan_id); gambarPasangan(); foto = d.foto_url || ''; atur(); pratinjau(); ringkas();
+    }
+    const ada = draf.ambil();
+    if (ada && ada.data) {
+      const box = wadah.querySelector('.fa-draf');
+      box.hidden = false;
+      box.innerHTML = (K.IKON.draf || '') + '<span>Ada draf tersimpan dari ' + esc(new Date(ada.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })) + '.</span><button type="button" class="tombol kecil" data-pulihkan>Pulihkan</button><button type="button" class="tombol hantu kecil" data-buang>Buang</button>';
+      box.querySelector('[data-pulihkan]').onclick = () => { isiDari(ada.data); box.hidden = true; notif('Draf dipulihkan.'); };
+      box.querySelector('[data-buang]').onclick = () => { draf.hapus(); box.hidden = true; };
+    }
+    wadah.querySelector('[data-simpan-draf]').onclick = () => {
+      if (draf.simpan()) { notif('Draf tersimpan di perangkat ini.'); wadah.querySelector('[data-info-draf]').textContent = 'Draf terakhir disimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + '.'; }
+      else notif('Draf tidak dapat disimpan di peramban ini.', true);
+    };
+    // Navigasi bagian
+    wadah.querySelector('.fa-nav').addEventListener('click', (e) => { const a = e.target.closest('[data-ke-bagian]'); if (!a) return; e.preventDefault(); const s = wadah.querySelector('#' + uid + '-' + a.dataset.keBagian); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    f('nama').addEventListener('input', () => { if (!foto) pratinjau(); });
+    $$('input[name="jk_' + uid + '"]', wadah).forEach((r) => r.addEventListener('change', () => { if (!foto) pratinjau(); }));
+    pratinjau(); ringkas();
+
     return {
-      baca() {
-        const d = {};
-        $$('[data-f]', wadah).forEach((el) => { d[el.dataset.f] = el.value.trim(); });
-        d.jk = jk(); d.ayah_id = pAyah.get(); d.ibu_id = pIbu.get(); d.pasangan_id = pasangan.join(','); d.foto_url = foto;
-        if (d.status !== 'Wafat') d.tgl_wafat = '';
-        return d;
-      },
-      atur(k, val) { if (k === 'ayah_id') pAyah.set(val); else if (k === 'ibu_id') pIbu.set(val); else if (k === 'pasangan_id') { pasangan = ids(val); gambarPasangan(); } }
+      baca, periksa,
+      simpanDraf: () => draf.simpan(), hapusDraf: () => draf.hapus(),
+      atur(k, val) { if (k === 'ayah_id') pAyah.set(val); else if (k === 'ibu_id') pIbu.set(val); else if (k === 'pasangan_id') { pasangan = ids(val); gambarPasangan(); } ringkas(); }
     };
   }
 
@@ -241,7 +348,7 @@
   // Label aksi pada log aktivitas
   const AKSI = {
     MASUK: ['Masuk', 'abu'], DAFTAR: ['Mendaftar', ''], GANTI_PIN: ['Ganti PIN', 'abu'], USULAN: ['Kirim usulan', ''], USULAN_LANGSUNG: ['Ubah data (admin)', 'emas'],
-    PROSES_USULAN: ['Proses usulan', 'emas'], ANGGOTA_TAMBAH: ['Tambah anggota', 'hijau'], ANGGOTA_UBAH: ['Ubah anggota', 'emas'], ANGGOTA_HAPUS: ['Hapus anggota', 'merah'],
+    PROSES_USULAN: ['Proses usulan', 'emas'], USULAN_REVISI: ['Revisi usulan', ''], ANGGOTA_TAMBAH: ['Tambah anggota', 'hijau'], ANGGOTA_UBAH: ['Ubah anggota', 'emas'], ANGGOTA_HAPUS: ['Hapus anggota', 'merah'],
     AKUN_BUAT: ['Buat akun', 'hijau'], AKUN_UBAH: ['Ubah akun', 'emas'], AKUN_RESET_PIN: ['Reset PIN', 'merah'], ARSIP_TAMBAH: ['Tambah arsip', 'hijau'], ARSIP_HAPUS: ['Hapus arsip', 'merah'],
     GALERI_TAMBAH: ['Tambah foto', 'hijau'], GALERI_HAPUS: ['Hapus foto', 'merah'], AGENDA_TAMBAH: ['Tambah agenda', 'hijau'], AGENDA_HAPUS: ['Hapus agenda', 'merah'],
     KABAR_TAMBAH: ['Terbitkan kabar', 'hijau'], KABAR_UBAH: ['Ubah kabar', 'emas'], KABAR_HAPUS: ['Hapus kabar', 'merah'], PENGATURAN: ['Ubah pengaturan', 'emas']
@@ -250,14 +357,25 @@
   // ================= Fungsi area kerja admin (dipakai Panel Administrasi) =================
 
   function modalAnggota(judul, awal, targetId, simpan) {
-    const k = modal('<h3>' + esc(judul) + '</h3><div id="mForm"></div><div class="modal-kaki"><button class="tombol garis" data-tutup-modal>Batal</button><button class="tombol" id="mSimpan">Simpan</button></div>', { lebar: true, tanpaFokus: true });
+    const k = modal('<h3>' + esc(judul) + '</h3><div id="mForm"></div><div class="modal-kaki fa-kaki" id="mKaki"></div>', { lebar: true, tanpaFokus: true });
     const f = formAnggota(k.querySelector('#mForm'), awal, targetId);
-    k.querySelector('#mSimpan').onclick = (e) => sibuk(e.currentTarget, async () => {
-      const d = f.baca();
-      if (d.nama.length < 2) { notif('Nama wajib diisi.', true); return; }
-      const ok = await simpan(d);
-      if (ok) tutupModal();
-    });
+    const kaki = k.querySelector('#mKaki');
+    function normal() {
+      kaki.innerHTML = '<button class="tombol garis" data-tutup-modal>Batal</button><button class="tombol" id="mSimpan">' + (K.IKON.simpan || '') + 'Simpan</button>';
+      kaki.querySelector('#mSimpan').onclick = () => {
+        const err = f.periksa(); if (err) { notif(err, true); return; }
+        const d = f.baca();
+        // Dialog konfirmasi di dalam modal (formulir tetap utuh)
+        kaki.innerHTML = '<div class="fa-konfirmasi" role="alertdialog" aria-live="assertive">' + (K.IKON.info || '') + '<span>Simpan data <b>' + esc(d.nama) + '</b>' + (targetId ? ' (perubahan langsung diterapkan)' : ' sebagai anggota baru') + '?</span></div><button class="tombol garis" id="mBalik">Periksa lagi</button><button class="tombol" id="mYa">' + (K.IKON.centang || '') + 'Ya, simpan</button>';
+        kaki.querySelector('#mBalik').onclick = normal;
+        kaki.querySelector('#mYa').onclick = (e) => sibuk(e.currentTarget, async () => {
+          const ok = await simpan(d);
+          if (ok) { f.hapusDraf(); tutupModal(); } else normal();
+        });
+        kaki.querySelector('#mYa').focus();
+      };
+    }
+    normal();
   }
 
   const TAB_FN = {
@@ -267,20 +385,22 @@
       const status = r.q.status || 'menunggu';
       const pilihan = opsi.pilihan || ['menunggu', 'disetujui', 'ditolak', 'semua'], dasar = opsi.dasar || '#/admin/usulan';
       w.innerHTML = (pilihan.length ? '<div class="deret-tombol segmen-status" style="margin-bottom:14px">' + pilihan.map((s) =>
-        '<a class="tombol kecil ' + (s === status ? '' : 'garis') + '" href="' + dasar + '?status=' + s + '"' + (s === status ? ' aria-current="page"' : '') + '>' + s[0].toUpperCase() + s.slice(1) + '</a>').join('') + '</div>' : '') + '<div id="kU" class="daftar-tumpuk"><div class="kerangka" style="height:120px"></div></div>';
+        '<a class="tombol kecil ' + (s === status ? '' : 'garis') + '" href="' + dasar + '?status=' + s + '"' + (s === status ? ' aria-current="page"' : '') + '>' + ({ perbaikan: 'Perlu perbaikan' }[s] || s[0].toUpperCase() + s.slice(1)) + '</a>').join('') + '</div>' : '') + '<div id="kU" class="daftar-tumpuk"><div class="kerangka" style="height:120px"></div></div>';
       const res = await API.panggil('usulan.daftar', { status: status });
       const box = $('#kU'); if (!box) return;
       if (!res.success) { box.innerHTML = '<p>' + esc(res.message) + '</p>'; return; }
       const l = res.data.usulan;
       if (!l.length) { box.innerHTML = '<div class="kartu kosong">Tidak ada usulan ' + (status === 'semua' ? '' : status) + '.</div>'; return; }
       box.innerHTML = l.map((u) => {
-        const t = Sil.get(u.target_id);
-        const judul = u.jenis === 'tambah' ? (u.data.nama || '—') : (t ? Sil.sebutan(t) : u.target_id + ' (sudah tidak ada)');
+        const t = u.jenis === 'sejarah' ? null : Sil.get(u.target_id);
+        const ar = u.jenis === 'sejarah' ? (K.S.arsip || []).find((x) => x.id === u.target_id) : null;
+        const judul = u.jenis === 'tambah' ? (u.data.nama || '—') : u.jenis === 'sejarah' ? (ar ? 'Arsip: ' + ar.judul : u.target_id + ' (arsip sudah tidak ada)') : (t ? Sil.sebutan(t) : u.target_id + ' (sudah tidak ada)');
         return '<div class="kartu usulan-item" data-u="' + esc(u.id) + '"><div class="usulan-kepala"><div><span class="lencana ' + (u.jenis === 'hapus' ? 'merah' : '') + '">' + JENIS[u.jenis] + '</span> <b style="color:var(--krem);margin-left:6px">' + esc(judul) + '</b></div>' + (STATUS[u.status] || '') + '</div>' +
           '<small style="color:var(--redup)">Diusulkan oleh <b>' + esc(u.nama_pengusul) + '</b> (' + esc(u.no_hp) + ') · ' + esc(u.tanggal) + '</small>' +
           (u.keterangan ? '<div style="font-size:.9rem">“' + esc(u.keterangan) + '”</div>' : '') +
-          tabelBeda(u.jenis, t, u.data) +
-          (u.status === 'menunggu' ? '<div class="deret-tombol"><button class="tombol ok kecil" data-aksi="setuju">Setujui</button>' + (u.jenis !== 'hapus' ? '<button class="tombol garis kecil" data-aksi="periksa">Periksa & ubah dulu</button>' : '') + '<button class="tombol bahaya kecil" data-aksi="tolak">Tolak</button></div>'
+          (u.jenis === 'sejarah' ? tabelSejarah(ar, u.data) : tabelBeda(u.jenis === 'hubungan' ? 'ubah' : u.jenis, t, u.data)) +
+          (u.status === 'menunggu' ? '<div class="deret-tombol"><button class="tombol ok kecil" data-aksi="setuju">Setujui</button>' + (u.jenis === 'tambah' || u.jenis === 'ubah' ? '<button class="tombol garis kecil" data-aksi="periksa">Periksa & ubah dulu</button>' : '') + '<button class="tombol garis kecil" data-aksi="perbaikan">Minta perbaikan</button><button class="tombol bahaya kecil" data-aksi="tolak">Tolak</button></div>'
+            : u.status === 'perbaikan' ? '<div class="catatan-perbaikan"><b>Menunggu perbaikan dari pengusul.</b> Catatan Anda: ' + esc(u.catatan_admin) + '<small>Diminta oleh ' + esc(u.diproses_oleh) + ' · ' + esc(u.diproses_tgl) + '</small></div><div class="deret-tombol"><button class="tombol ok kecil" data-aksi="setuju">Setujui apa adanya</button><button class="tombol bahaya kecil" data-aksi="tolak">Tolak</button></div>'
             : '<small style="color:var(--redup)">Diproses oleh ' + esc(u.diproses_oleh) + ' · ' + esc(u.diproses_tgl) + (u.catatan_admin ? ' · ' + esc(u.catatan_admin) : '') + '</small>') + '</div>';
       }).join('');
       const selesai = async (msg) => { notif(msg); K.hitungLencanaAdmin(); await K.muatData(true, true); };
@@ -289,6 +409,15 @@
         const u = l.find((x) => x.id === b.closest('[data-u]').dataset.u), aksi = b.dataset.aksi;
         if (aksi === 'setuju') {
           await sibuk(b, async () => { const res = await API.panggil('usulan.proses', { id: u.id, keputusan: 'setuju' }); if (!res.success) return notif(res.message, true); await selesai(res.message); });
+        } else if (aksi === 'perbaikan') {
+          const k = modal('<h3>Minta perbaikan usulan</h3><p style="color:var(--redup)">Usulan dikembalikan ke ' + esc(u.nama_pengusul) + ' untuk dilengkapi. Ia akan melihat catatan ini di halaman Usulan Data.</p><label class="isian"><span>Apa yang perlu diperbaiki? <b style="color:var(--merah)">*</b></span><textarea class="input" id="mPerbaikan" maxlength="500" placeholder="Contoh: mohon sertakan tahun lahir dan sumber informasinya"></textarea></label><div class="modal-kaki"><button class="tombol garis" data-tutup-modal>Batal</button><button class="tombol" id="mKirimPerbaikan">Kirim permintaan</button></div>');
+          k.querySelector('#mKirimPerbaikan').onclick = (ev) => sibuk(ev.currentTarget, async () => {
+            const catatan = k.querySelector('#mPerbaikan').value.trim();
+            if (catatan.length < 5) { notif('Tuliskan apa yang perlu diperbaiki.', true); return; }
+            const res = await API.panggil('usulan.proses', { id: u.id, keputusan: 'perbaikan', catatan: catatan });
+            if (!res.success) return notif(res.message, true);
+            tutupModal(); await selesai(res.message);
+          });
         } else if (aksi === 'tolak') {
           const k = modal('<h3>Tolak usulan</h3><label class="isian"><span>Alasan (akan terlihat oleh pengusul)</span><textarea class="input" id="mAlasan" maxlength="500"></textarea></label><div class="modal-kaki"><button class="tombol garis" data-tutup-modal>Batal</button><button class="tombol bahaya" id="mTolak">Tolak usulan</button></div>');
           k.querySelector('#mTolak').onclick = (ev) => sibuk(ev.currentTarget, async () => {
@@ -630,5 +759,5 @@
     }
   };
 
-  K.Kelola = { TAB_FN, modalAnggota, JENIS, STATUS, AKSI, formAnggota };
+  K.Kelola = { TAB_FN, modalAnggota, JENIS, STATUS, AKSI, formAnggota, LABEL, URUTAN, nilaiTampil, tabelBeda, tabelSejarah, LABEL_SEJARAH };
 })();

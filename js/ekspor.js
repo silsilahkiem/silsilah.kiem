@@ -6,7 +6,7 @@
   'use strict';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TEMA = {
-    gelap: { latar: '#0B221C', kartu: '#173F33', kartu2: '#12342A', garisKartu: '#3C5E4A', teks: '#F6F2E4', redup: '#A3BBB0', garis: '#B58E1D', ps: '#E0B42A', ibu2: '#C9878F', judul: '#FFE27A', av: '#10261F', akar: '#F2C230' },
+    gelap: { latar: '#07352B', kartu: '#173F33', kartu2: '#12342A', garisKartu: '#3C5E4A', teks: '#F4F5F0', redup: '#A3BBB0', garis: '#B58E1D', ps: '#E0B42A', ibu2: '#C9878F', judul: '#EBD27E', av: '#10261F', akar: '#D9B84C' },
     terang: { latar: '#FFFFFF', kartu: '#FFFFFF', kartu2: '#FAF7EE', garisKartu: '#C9C2A8', teks: '#1C2A22', redup: '#5F6F66', garis: '#A07C14', ps: '#A07C14', ibu2: '#C27A84', judul: '#0F3B2C', av: '#1C2A22', akar: '#A07C14' }
   };
   const WARNA_L = '#84C7DA', WARNA_P = '#EBA6AE';

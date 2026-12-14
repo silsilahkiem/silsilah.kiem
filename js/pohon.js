@@ -1,32 +1,39 @@
 /**
- * Pohon silsilah interaktif — tata letak dari ATAS ke BAWAH.
- * Leluhur di atas; tiap orang tampil berdampingan dengan pasangannya (dihubungkan ikon hati),
- * anak-anak turun di bawahnya. Mendukung geser, zoom (roda/cubit), buka-tutup cabang, dan fokus.
+ * KIEM — mesin Pohon Silsilah (Genealogy Explorer), tata letak ATAS → BAWAH.
+ * Leluhur di atas; tiap orang berdampingan dengan pasangannya (ikon hati), anak turun di bawahnya.
+ * Fitur: geser, zoom (roda/cubit/tombol), buka-tutup cabang, saring cabang & kedalaman generasi,
+ * sorot anggota terpilih beserta jalur leluhurnya, rel generasi, dan navigasi papan ketik.
  */
 (function () {
   'use strict';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const MAKS_PS = 3;
   const HATI = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg>';
+  const PANAH = (atas) => '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="' + (atas ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6') + '" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   function ukuran() {
     const hp = window.innerWidth < 760;
-    return { CW: hp ? 150 : 178, CH: 92, GP: 30, GX: hp ? 18 : 26, GY: 78 };
+    return { CW: hp ? 158 : 184, CH: 100, GP: 30, GX: hp ? 18 : 26, GY: 80 };
   }
-  function inisial(n) { return Sil.inisial(n); }
 
   const Pohon = {
     tutup: new Set(), s: 1, tx: 0, ty: 0, pos: {}, unit: {}, onPilih: null, siap: false,
+    cabang: null,          // id anak leluhur yang sedang disaring (null = semua cabang)
+    terpilih: null,        // kunci kartu yang sedang disorot
+    jalurSet: new Set(),   // id garis darah dari leluhur ke anggota terpilih
+    onUbah: null,          // dipanggil bila saringan berubah dari dalam (mis. fokus ke cabang lain)
 
     pasang(wadah, onPilih) {
       this.onPilih = onPilih;
-      wadah.innerHTML = '<div class="pohon-viewport" id="pohonVp"><div class="pohon-panggung" id="pohonPg"><svg id="pohonSvg"></svg><div id="pohonSimpul"></div></div></div>';
+      wadah.innerHTML = '<div class="pohon-viewport" id="pohonVp" tabindex="-1"><div class="pohon-panggung" id="pohonPg"><svg id="pohonSvg" aria-hidden="true"></svg><div id="pohonSimpul" role="tree" aria-label="Pohon silsilah"></div></div></div><div class="gen-rel" id="pohonGen" aria-hidden="true"></div>';
       this.vp = wadah.querySelector('#pohonVp');
       this.pg = wadah.querySelector('#pohonPg');
       this.svg = wadah.querySelector('#pohonSvg');
       this.lapis = wadah.querySelector('#pohonSimpul');
+      this.rel = wadah.querySelector('#pohonGen');
       this.ikatPeristiwa();
       if (!this.siap) { this.ringkas(3); this.siap = true; }
+      this.terpilih = null; this.jalurSet = new Set();
       this.gambar();
       this.pandangAwal();
     },
@@ -37,7 +44,9 @@
     anakTerurut(p) {
       const ps = this.pasanganTampil(p).map((x) => x.id);
       const idx = (c) => { const o = c.ayah_id === p.id ? c.ibu_id : c.ayah_id; const i = ps.indexOf(o); return i === -1 ? 99 : i; };
-      return p.anak.map((id) => Sil.byId[id]).sort((a, b) => idx(a) - idx(b) || Sil.urutkan(a, b));
+      let l = p.anak.map((id) => Sil.byId[id]).sort((a, b) => idx(a) - idx(b) || Sil.urutkan(a, b));
+      if (this.cabang && Sil.akar && p.id === Sil.akar.id) l = l.filter((c) => c.id === this.cabang);
+      return l;
     },
 
     // ---------- Tata letak ----------
@@ -71,17 +80,21 @@
 
     kartu(p, x, y, kunci, opsi) {
       const U = this.U;
-      const foto = p.foto_url ? '<img src="' + esc(p.foto_url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : esc(inisial(p.nama));
+      const foto = p.foto_url ? '<img src="' + esc(p.foto_url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : esc(Sil.inisial(p.nama));
       const tahun = p.tgl_lahir ? String(p.tgl_lahir).slice(0, 4) : '';
       const ket = opsi.pasangan
         ? (p.jk === 'P' ? 'Istri' : 'Suami') + (tahun ? ' · ' + tahun : '')
         : 'Generasi ' + p.gen + (tahun ? ' · ' + tahun : '');
       const bawah = [];
-      if (p.wafat) bawah.push('<span class="lb wafat">' + (p.jk === 'P' ? 'Almh.' : 'Alm.') + '</span>');
-      if (opsi.pasangan && p.darah) bawah.push('<span class="lb">juga keturunan</span>');
       if (p === Sil.akar) bawah.push('<span class="lb emas">Leluhur</span>');
-      return '<div class="ko ' + esc(p.jk || '') + (p === Sil.akar ? ' akar' : '') + (opsi.pasangan ? ' ps' : '') + '" data-id="' + esc(p.id) + '" data-kunci="' + esc(kunci) + '" style="left:' + x + 'px;top:' + y + 'px;width:' + U.CW + 'px;height:' + U.CH + 'px" tabindex="0" role="button" aria-label="' + esc(Sil.sebutan(p)) + '">' +
-        '<div class="ko-atas"><span class="av ' + esc(p.jk || '') + '">' + foto + '</span><div class="ko-teks"><b>' + esc(p.nama) + '</b><small>' + esc(ket) + '</small></div></div>' +
+      else if (opsi.pasangan) bawah.push('<span class="lb ps">' + (p.darah ? 'Pasangan · keturunan' : 'Pasangan') + '</span>');
+      else bawah.push('<span class="lb darah">Keturunan</span>');
+      if (p.wafat) bawah.push('<span class="lb wafat">' + (p.jk === 'P' ? 'Almh.' : 'Alm.') + '</span>');
+      const status = p.wafat ? 'wafat' : 'hidup';
+      const kelas = ['ko', p.jk || '', p === Sil.akar ? 'akar' : '', opsi.pasangan ? 'ps' : '',
+        this.terpilih === kunci ? 'pilih' : '', this.jalurSet.has(kunci) ? 'jalur' : '', this.terpilih && this.terpilih !== kunci && !this.jalurSet.has(kunci) ? 'redup' : ''].filter(Boolean).join(' ');
+      return '<div class="' + kelas + '" data-id="' + esc(p.id) + '" data-kunci="' + esc(kunci) + '" style="left:' + x + 'px;top:' + y + 'px;width:' + U.CW + 'px;height:' + U.CH + 'px" tabindex="0" role="treeitem" aria-selected="' + (this.terpilih === kunci) + '" aria-label="' + esc(Sil.sebutan(p) + ', ' + ket + (p.wafat ? ', telah wafat' : '')) + '">' +
+        '<div class="ko-atas"><span class="ko-av"><span class="av ' + esc(p.jk || '') + '">' + foto + '</span><i class="ko-status ' + status + '" title="' + (p.wafat ? 'Telah wafat' : 'Masih hidup') + '"></i></span><div class="ko-teks"><b>' + esc(p.nama) + '</b><small>' + esc(ket) + '</small></div></div>' +
         '<div class="ko-bawah">' + bawah.join('') + '</div>' + (opsi.tog || '') + '</div>';
     },
 
@@ -93,7 +106,7 @@
         const u = unit[id];
         u.ps.forEach(function (sid, i) {
           const x1 = u.x + i * (U.CW + U.GP) + U.CW, x2 = x1 + U.GP, ym = u.y + U.CH / 2;
-          garis.push({ d: 'M' + x1 + ' ' + ym + ' H' + x2, k: 'g-ps' });
+          garis.push({ d: 'M' + x1 + ' ' + ym + ' H' + x2, k: 'g-ps', dari: id, ke: id + '|' + sid });
           hati.push({ x: x1 + U.GP / 2, y: ym });
         });
         const bawahUnit = u.y + U.CH;
@@ -107,9 +120,9 @@
           else { sx = u.x + U.CW / 2; sy = bawahUnit; }
           const bus = bawahUnit + U.GY / 2 + (i > 0 ? i * 7 : 0);
           const cx = cq.x + U.CW / 2, cy = cq.y;
-          if (Math.abs(cx - sx) < 1) { garis.push({ d: 'M' + sx + ' ' + sy + ' V' + cy, k: '' }); return; }
+          if (Math.abs(cx - sx) < 1) { garis.push({ d: 'M' + sx + ' ' + sy + ' V' + cy, k: '', dari: id, ke: cid }); return; }
           const arah = cx > sx ? 1 : -1, rr = Math.min(r, Math.abs(cx - sx) / 2);
-          garis.push({ k: i > 0 ? 'g-ibu2' : '', d: 'M' + sx + ' ' + sy + ' V' + (bus - rr) + ' Q' + sx + ' ' + bus + ' ' + (sx + arah * rr) + ' ' + bus +
+          garis.push({ k: i > 0 ? 'g-ibu2' : '', dari: id, ke: cid, d: 'M' + sx + ' ' + sy + ' V' + (bus - rr) + ' Q' + sx + ' ' + bus + ' ' + (sx + arah * rr) + ' ' + bus +
             ' H' + (cx - arah * rr) + ' Q' + cx + ' ' + bus + ' ' + cx + ' ' + (bus + rr) + ' V' + cy });
         });
       });
@@ -119,22 +132,58 @@
     gambar() {
       this.hitung();
       const pos = this.pos, unit = this.unit, byId = Sil.byId, self = this;
+      if (this.terpilih && !pos[this.terpilih]) { this.terpilih = null; this.jalurSet = new Set(); }
       const j = this.jalur();
       let simpul = j.hati.map(function (h) { return '<span class="hati" style="left:' + h.x + 'px;top:' + h.y + 'px">' + HATI + '</span>'; }).join('');
       Object.keys(unit).forEach(function (id) {
         const p = byId[id], u = unit[id], tertutup = self.tutup.has(id);
-        const tog = p.anak.length ? '<button class="tog" data-tog="' + esc(id) + '" aria-label="' + (tertutup ? 'Buka' : 'Tutup') + ' ' + p.anak.length + ' anak">' +
-          (tertutup ? '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>' + p.anak.length + ' anak' : '<svg viewBox="0 0 24 24" width="12" height="12"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>') + '</button>' : '';
+        const nAnak = p.anak.length;
+        const tog = nAnak ? '<button class="tog" data-tog="' + esc(id) + '" aria-expanded="' + !tertutup + '" aria-label="' + (tertutup ? 'Buka' : 'Tutup') + ' ' + nAnak + ' anak ' + esc(p.nama) + '">' +
+          (tertutup ? PANAH(false) + nAnak + ' anak' : PANAH(true)) + '</button>' : '';
         simpul += self.kartu(p, pos[id].x, pos[id].y, id, { tog: tog });
         u.ps.forEach(function (sid) { const q = pos[id + '|' + sid]; simpul += self.kartu(byId[sid], q.x, q.y, id + '|' + sid, { pasangan: true }); });
       });
+      const aktif = (g) => self.terpilih && self.jalurSet.has(g.dari) && (self.jalurSet.has(g.ke) || g.ke === self.terpilih);
       this.svg.setAttribute('width', this.batas.w + 40); this.svg.setAttribute('height', this.batas.h + 40);
-      this.svg.innerHTML = j.garis.map(function (g) { return '<path' + (g.k ? ' class="' + g.k + '"' : '') + ' d="' + g.d + '"/>'; }).join('');
+      this.svg.innerHTML = j.garis.map(function (g) { const k = [g.k, aktif(g) ? 'g-jalur' : '', self.terpilih && !aktif(g) ? 'g-redup' : ''].filter(Boolean).join(' '); return '<path' + (k ? ' class="' + k + '"' : '') + ' d="' + g.d + '"/>'; }).join('');
       this.lapis.innerHTML = simpul;
+      this.lapis.classList.toggle('ada-pilih', !!this.terpilih);
+      // rel generasi
+      const baris = Math.round(this.batas.h / (this.U.CH + this.U.GY)) + 1;
+      this.rel.innerHTML = Array.from({ length: Math.max(0, baris) }, (_, i) => '<span data-baris="' + i + '">G' + (i + 1) + '</span>').join('');
       this.transform();
     },
 
-    transform() { this.pg.style.transform = 'translate(' + this.tx + 'px,' + this.ty + 'px) scale(' + this.s + ')'; },
+    transform() {
+      this.pg.style.transform = 'translate(' + this.tx + 'px,' + this.ty + 'px) scale(' + this.s + ')';
+      if (!this.rel || !this.U) return;
+      const U = this.U, tinggi = this.vp ? this.vp.clientHeight : 0;
+      this.rel.querySelectorAll('[data-baris]').forEach((el) => {
+        const y = this.ty + (Number(el.dataset.baris) * (U.CH + U.GY) + U.CH / 2) * this.s;
+        el.style.transform = 'translateY(' + Math.round(y) + 'px)';
+        el.hidden = y < 40 || y > tinggi - 20;
+      });
+    },
+
+    // ---------- Pilih & sorot ----------
+    /** Sorot satu kartu dan jalur garis darahnya sampai leluhur. kunci = id atau "idDarah|idPasangan". */
+    pilih(kunci) {
+      if (!kunci) { this.terpilih = null; this.jalurSet = new Set(); this.gambar(); return; }
+      const set = new Set();
+      const bagian = String(kunci).split('|');
+      let n = Sil.get(bagian[0]);
+      while (n) { set.add(n.id); n = n.ortuDarah ? Sil.get(n.ortuDarah) : null; }
+      if (bagian[1]) set.add(kunci);
+      this.terpilih = kunci; this.jalurSet = set;
+      this.gambar();
+    },
+    /** Kunci kartu untuk seseorang pada tata letak saat ini (pasangan memakai "idDarah|id"). */
+    kunciDari(id) {
+      const p = Sil.get(id); if (!p) return null;
+      if (this.pos[id]) return id;
+      if (!p.darah && p.pasanganDarah && this.pos[p.pasanganDarah + '|' + id]) return p.pasanganDarah + '|' + id;
+      return null;
+    },
 
     // ---------- Kendali ----------
     zoomDi(f, cx, cy) {
@@ -145,9 +194,14 @@
     },
     zoom(f) { const r = this.vp.getBoundingClientRect(); this.animasi(); this.zoomDi(f, r.width / 2, r.height / 2); },
     animasi() { this.pg.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)'; clearTimeout(this._an); this._an = setTimeout(() => { this.pg.style.transition = ''; }, 300); },
-    /** Jarak aman di atas (di bawah kepala & bilah pencarian). */
+    /** Jarak aman di atas (di bawah bilah alat). */
     atas() { const el = document.querySelector('.pohon-atas'); return el ? el.getBoundingClientRect().bottom - (this.vp ? this.vp.getBoundingClientRect().top : 0) + 30 : 110; },
-    bawah() { const el = document.querySelector('.navbawah'); return el && getComputedStyle(el).display !== 'none' ? el.offsetHeight : 0; },
+    bawah() {
+      let b = 0;
+      const nb = document.querySelector('.navbawah'); if (nb && getComputedStyle(nb).display !== 'none') b += nb.offsetHeight;
+      const dk = document.querySelector('.pohon-dock'); if (dk && getComputedStyle(dk).position === 'absolute' && dk.getBoundingClientRect().top > window.innerHeight / 2) b += dk.offsetHeight + 12;
+      return b;
+    },
     pasPandang() {
       const r = this.vp.getBoundingClientRect(), b = this.batas, atas = this.atas(), pad = 24;
       const tinggi = r.height - atas - pad - this.bawah();
@@ -168,12 +222,21 @@
       this.ty = atas;
       this.transform();
     },
+    /** Tampilkan sampai generasi ke-N (kartu generasi N ke bawah ditutup). */
     ringkas(sampaiGen) {
       this.tutup.clear();
       Sil.daftar.forEach((p) => { if (p.darah && p.anak.length && p.gen >= sampaiGen) this.tutup.add(p.id); });
     },
     bukaSemua() { this.tutup.clear(); this.gambar(); this.pasPandang(); },
     tutupSemua() { this.ringkas(3); this.gambar(); this.pandangAwal(); },
+    /** Saring satu cabang (id anak leluhur) atau semua (null). */
+    saringCabang(id) { this.cabang = id || null; this.gambar(); this.pandangAwal(); },
+    /** Buka seluruh keturunan seseorang. */
+    bukaKeturunan(id) {
+      const st = [id];
+      while (st.length) { const p = Sil.get(st.pop()); if (!p) continue; this.tutup.delete(p.id); st.push.apply(st, p.anak); }
+      this.gambar();
+    },
     alih(id) {
       const q = this.pos[id], sebelum = q ? { x: q.x, y: q.y } : null;
       if (this.tutup.has(id)) this.tutup.delete(id); else this.tutup.add(id);
@@ -183,23 +246,47 @@
       if (sebelum && sesudah) { this.tx -= (sesudah.x - sebelum.x) * this.s; this.ty -= (sesudah.y - sebelum.y) * this.s; this.transform(); }
     },
 
-    fokus(id) {
+    /** Buka jalur ke seseorang, pusatkan, sorot. Mengembalikan kunci kartunya (atau false). */
+    fokus(id, tanpaPilih) {
       let p = Sil.get(id); if (!p) return false;
       let kunci = id;
       if (!p.darah && p.pasanganDarah) { kunci = p.pasanganDarah + '|' + p.id; p = Sil.get(p.pasanganDarah); }
       if (!p.darah) return false;
+      if (this.cabang && p !== Sil.akar && p.cabang !== this.cabang) { this.cabang = null; if (this.onUbah) this.onUbah(); }
       let n = p.ortuDarah ? Sil.get(p.ortuDarah) : null;
       while (n) { this.tutup.delete(n.id); n = n.ortuDarah ? Sil.get(n.ortuDarah) : null; }
-      this.gambar();
-      const q = this.pos[kunci] || this.pos[p.id], r = this.vp.getBoundingClientRect();
+      if (!tanpaPilih) this.pilih(this.pos[kunci] ? kunci : p.id); else this.gambar();
+      if (!this.pos[kunci]) { this.hitung(); if (!this.pos[kunci]) kunci = p.id; }
+      const q = this.pos[kunci], r = this.vp.getBoundingClientRect();
       if (!q) return false;
       this.s = Math.max(this.s, 0.9);
       this.tx = r.width / 2 - (q.x + this.U.CW / 2) * this.s;
       this.ty = r.height / 2 - (q.y + this.U.CH / 2) * this.s;
       this.animasi(); this.transform();
-      const el = this.lapis.querySelector('[data-kunci="' + CSS.escape(q === this.pos[kunci] ? kunci : p.id) + '"]');
+      const el = this.lapis.querySelector('[data-kunci="' + CSS.escape(kunci) + '"]');
       if (el) { el.classList.remove('sorot'); void el.offsetWidth; el.classList.add('sorot'); }
-      return true;
+      return kunci;
+    },
+
+    /** Tetangga untuk navigasi papan ketik: atas (orang tua), bawah (anak pertama), kiri/kanan (sebaris). */
+    tetangga(kunci, arah) {
+      const pos = this.pos, q = pos[kunci]; if (!q) return null;
+      const bagian = kunci.split('|');
+      if (arah === 'atas') { const p = Sil.get(bagian[0]); return p && p.ortuDarah && pos[p.ortuDarah] ? p.ortuDarah : (bagian[1] ? bagian[0] : null); }
+      if (arah === 'bawah') { const u = this.unit[bagian[0]]; return u && u.anak.length ? u.anak[0] : null; }
+      const sebaris = Object.keys(pos).filter((k) => pos[k].y === q.y).sort((a, b) => pos[a].x - pos[b].x);
+      const i = sebaris.indexOf(kunci);
+      return sebaris[i + (arah === 'kanan' ? 1 : -1)] || null;
+    },
+    /** Pastikan kartu terlihat (geser seperlunya). */
+    tampakkan(kunci) {
+      const q = this.pos[kunci]; if (!q) return;
+      const r = this.vp.getBoundingClientRect(), U = this.U, m = 60;
+      const x = this.tx + q.x * this.s, y = this.ty + q.y * this.s, w = U.CW * this.s, h = U.CH * this.s;
+      let dx = 0, dy = 0;
+      if (x < m) dx = m - x; else if (x + w > r.width - m) dx = r.width - m - x - w;
+      if (y < this.atas()) dy = this.atas() - y; else if (y + h > r.height - m - this.bawah()) dy = r.height - m - this.bawah() - y - h;
+      if (dx || dy) { this.tx += dx; this.ty += dy; this.animasi(); this.transform(); }
     },
 
     ikatPeristiwa() {
@@ -250,11 +337,24 @@
         if (t) { e.stopPropagation(); self.alih(t.getAttribute('data-tog')); return; }
         if (gerak > 4) return;
         const s = e.target.closest('[data-id]');
-        if (s && self.onPilih) self.onPilih(s.getAttribute('data-id'));
+        if (s && self.onPilih) self.onPilih(s.getAttribute('data-id'), s.getAttribute('data-kunci'));
       });
       vp.addEventListener('keydown', function (e) {
         const s = e.target.closest('[data-id]');
-        if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); self.onPilih && self.onPilih(s.getAttribute('data-id')); }
+        if (!s) {
+          const geser = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[e.key];
+          if (geser) { e.preventDefault(); self.tx += geser[0]; self.ty += geser[1]; self.transform(); }
+          if (e.key === '+' || e.key === '=') self.zoom(1.2);
+          if (e.key === '-') self.zoom(0.83);
+          return;
+        }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); self.onPilih && self.onPilih(s.getAttribute('data-id'), s.getAttribute('data-kunci')); return; }
+        const arah = { ArrowUp: 'atas', ArrowDown: 'bawah', ArrowLeft: 'kiri', ArrowRight: 'kanan' }[e.key];
+        if (!arah) return;
+        e.preventDefault();
+        const k = self.tetangga(s.getAttribute('data-kunci'), arah); if (!k) return;
+        self.tampakkan(k);
+        const el = self.lapis.querySelector('[data-kunci="' + CSS.escape(k) + '"]'); if (el) el.focus({ preventScroll: true });
       });
     }
   };

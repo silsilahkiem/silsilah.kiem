@@ -21,30 +21,10 @@
     const isi = p.foto_url ? '<img src="' + esc(p.foto_url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : esc(Sil.inisial(p.nama));
     return '<span class="av ' + esc(p.jk || '') + ' ' + (kelas || '') + '">' + isi + '</span>';
   }
-  const sv = (d) => '<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
-  const IKON = {
-    beranda: sv('<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-5h4v5"/>'),
-    pohon: sv('<rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="3" y="16" width="6" height="5" rx="1.2"/><rect x="15" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M6 16v-4h12v4"/>'),
-    orang: sv('<circle cx="9" cy="8" r="3.2"/><path d="M3 20c.8-3.5 3.2-5.3 6-5.3s5.2 1.8 6 5.3"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.3c2.3.2 3.9 1.9 4.5 4.7"/>'),
-    garis: sv('<circle cx="12" cy="4.5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19.5" r="2"/><path d="M12 6.5v3.5M12 14v3.5"/>'),
-    arsip: sv('<path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/>'),
-    usul: sv('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
-    kelola: sv('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
-    kunci: sv('<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
-    keluar: sv('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H4"/>'),
-    masuk: sv('<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5M15 12H4"/>'),
-    plus: sv('<path d="M12 5v14M5 12h14"/>'),
-    minus: sv('<path d="M5 12h14"/>'),
-    pas: sv('<path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><rect x="9" y="9" width="6" height="6" rx="1"/>'),
-    bukaSemua: sv('<path d="M7 4h10M7 20h10M12 7v10M9 14l3 3 3-3M9 10l3-3 3 3"/>'),
-    ringkas: sv('<path d="M7 4h10M7 20h10M12 7v10M9 7l3 3 3-3M9 17l3-3 3 3"/>'),
-    leluhur: sv('<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18"/>'),
-    mata: sv('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
-    centang: sv('<path d="M20 6 9 17l-5-5"/>'),
-    panah: sv('<path d="M9 6l6 6-6 6"/>'),
-    unduh: sv('<path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 19h16"/>'),
-    perisai: sv('<path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M9 12l2 2 4-4"/>')
-  };
+  const sv = (d) => '<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  // Ikon Lucide (js/ikon.js) — satu gaya ikon untuk seluruh situs
+  const IKON = {};
+  Object.keys(window.LUCIDE || {}).forEach((k) => { IKON[k] = sv(window.LUCIDE[k]); });
 
   function notif(pesan, galat) {
     const n = $('#notif');
@@ -325,7 +305,7 @@
           ['#/garis', IKON.garis, 'Garis Keturunan', 'Telusuri asal-usul seseorang dan cek hubungan kekerabatan.'],
           ['#/arsip', IKON.arsip, 'Arsip Sejarah', 'Kisah, foto lama, dan catatan perjalanan keluarga.']]
           .map((x) => '<a class="kartu pintas" href="' + x[0] + '"><div class="ikon-besar">' + x[1] + '</div><h3>' + x[2] + '</h3><p>' + x[3] + '</p></a>').join('') +
-        '</div><div id="slotMakam"></div>' + (!Sesi.token ? '<div class="kartu" style="margin-top:16px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div style="display:flex;gap:14px;align-items:center"><div class="ikon-besar" style="width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:rgba(242,194,48,.12);color:var(--emas-muda);flex-shrink:0">' + IKON.kunci + '</div><div><h3 style="margin:0">Anda bagian dari keluarga Kiem?</h3><p style="margin:0;color:var(--redup)">Masuk dengan nomor HP untuk melihat data lengkap dan mengusulkan tambahan anggota.</p></div></div><div class="deret-tombol"><a class="tombol" href="#/masuk">Masuk</a><a class="tombol garis" href="#/daftar">Daftar</a></div></div>' : '') +
+        '</div><div id="slotMakam"></div>' + (!Sesi.token ? '<div class="kartu" style="margin-top:16px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div style="display:flex;gap:14px;align-items:center"><div class="ikon-besar" style="width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:rgba(217, 184, 76, .12);color:var(--emas-muda);flex-shrink:0">' + IKON.kunci + '</div><div><h3 style="margin:0">Anda bagian dari keluarga Kiem?</h3><p style="margin:0;color:var(--redup)">Masuk dengan nomor HP untuk melihat data lengkap dan mengusulkan tambahan anggota.</p></div></div><div class="deret-tombol"><a class="tombol" href="#/masuk">Masuk</a><a class="tombol garis" href="#/daftar">Daftar</a></div></div>' : '') +
         '</div></section>';
     }
     main.innerHTML = html;
