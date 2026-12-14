@@ -814,3 +814,8 @@ a.kartu:hover, button.kartu:hover { box-shadow: var(--bayang-naik); }
   .fa-kaki { margin: 14px -18px -22px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); bottom: -22px; }
   .fa-kaki .tombol { flex: 1; }
 }
+
+/* v2.5.2: rincian & sebutan sebaliknya pada hasil hubungan */
+.gk-rinci { color: var(--redup); }
+.gk-balik { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; color: var(--krem); font-size: .95rem; }
+.gk-balik svg { width: 17px; height: 17px; flex: none; margin-top: 3px; color: var(--emas-muda); }

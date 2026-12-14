@@ -228,7 +228,9 @@
       const pasti = h && h.label && h.label !== 'belum dapat ditentukan';
       w.innerHTML = '<div class="kartu gk-hasil' + (pasti ? '' : ' ragu') + '">' +
         '<div class="gk-sebutan"><span class="label-kecil">' + esc(b.nama) + ' adalah</span><b>' + esc(pasti ? h.label : 'Belum dapat ditentukan') + '</b><span class="gk-dari">dari ' + esc(a.nama) + '</span></div>' +
-        '<p class="gk-kalimat">' + esc(h ? h.kalimat : '') + '</p>' + (h && h.jelas ? '<p class="gk-jelas">' + IKON.info + esc(h.jelas) + '</p>' : '') +
+        '<p class="gk-kalimat">' + esc(h ? h.kalimat : '') + (h && h.rinci ? ' <span class="gk-rinci">' + esc(h.rinci) + '</span>' : '') + '</p>' +
+        (h && h.balik ? '<p class="gk-balik">' + IKON.tukar + '<span>Sebaliknya, ' + esc(h.balik) + '</span></p>' : '') +
+        (h && h.jelas ? '<p class="gk-jelas">' + IKON.info + esc(h.jelas) + '</p>' : '') +
         (!pasti ? '<p class="gk-jelas">' + IKON.galat + 'Diagram tidak ditampilkan karena data belum cukup untuk memastikan hubungannya. Lengkapi data orang tua lewat Usulan Data.</p>' : '') +
         '</div>' + (diagram ? '<div class="kartu gk-diagram"><div class="gk-diagram-kepala"><h3>' + IKON.pohon + 'Diagram hubungan</h3><small>Ketuk nama untuk melihat profil</small></div>' + diagram + '</div>' : '');
     }
