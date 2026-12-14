@@ -482,11 +482,13 @@
     },
 
     // ---------- Akun ----------
-    async akun(w) {
+    async akun(w, opsi) {
+      opsi = opsi || {};
       w.innerHTML = '<div class="kerangka" style="height:140px"></div>';
       const res = await API.panggil('akun.daftar');
       if (!res.success) { w.innerHTML = '<p>' + esc(res.message) + '</p>'; return; }
       const l = res.data.akun;
+      if (opsi.setelah) opsi.setelah(l);
       const tunggu = l.filter((a) => a.status === 'menunggu');
       const namaAnggota = (id) => { const p = Sil.get(id); return p ? esc(p.nama) : '<span style="color:var(--redup)">—</span>'; };
       w.innerHTML = (tunggu.length ? '<h3>Menunggu persetujuan (' + tunggu.length + ')</h3><div class="daftar-tumpuk" style="margin-bottom:26px">' + tunggu.map((a) =>
@@ -499,7 +501,7 @@
           ({ aktif: '<span class="lencana hijau">Aktif</span>', menunggu: '<span class="lencana emas">Menunggu</span>', nonaktif: '<span class="lencana abu">Nonaktif</span>' }[a.status] || esc(a.status)) + '</td><td>' + namaAnggota(a.anggota_id) + '</td><td style="color:var(--redup)">' + esc(a.login_terakhir || '—') + '</td>' +
           '<td style="white-space:nowrap"><button class="tombol garis kecil" data-ubah="' + esc(a.no_hp) + '">Ubah</button> <button class="tombol garis kecil" data-reset="' + esc(a.no_hp) + '">Reset PIN</button></td></tr>').join('') + '</tbody></table></div>';
 
-      const muatUlang = () => { K.hitungLencanaAdmin(); TAB_FN.akun(w); };
+      const muatUlang = () => { K.hitungLencanaAdmin(); TAB_FN.akun(w, opsi); };
       function tampilPin(a, pin, judul) {
         const pesan = encodeURIComponent('Assalamualaikum ' + a.nama + '. Akun Anda di situs silsilah KIEM sudah aktif.\nMasuk dengan nomor HP ini dan PIN: ' + pin + '\nSilakan ganti PIN setelah masuk (menu Akun Saya).\n' + location.origin + location.pathname);
         const hp = String(a.no_hp).replace(/\D/g, '').replace(/^0/, '62');
@@ -739,18 +741,23 @@
     // ---------- Pengaturan ----------
     pengaturan(w) {
       const p = K.S.peng;
-      w.innerHTML = '<div class="kartu" style="max-width:760px"><div class="form">' +
-        '<div class="form-2"><label class="isian"><span>Nama situs</span><input class="input" id="gNama" value="' + esc(p.nama_situs) + '"></label><label class="isian"><span>Subjudul</span><input class="input" id="gSub" value="' + esc(p.subjudul) + '"></label></div>' +
-        '<label class="isian"><span>Sambutan di Beranda</span><textarea class="input" id="gSambut">' + esc(p.sambutan) + '</textarea></label>' +
-        '<div class="isian"><span>Leluhur pangkal pohon</span><div id="gLeluhur"></div><small>Orang paling atas di pohon silsilah. Generasi dihitung dari sini.</small></div>' +
-        '<div class="isian"><span>Siapa yang boleh melihat pohon silsilah?</span><div class="pilihan-radio"><label><input type="radio" name="gPub" value="ya"' + (p.pohon_publik !== 'tidak' ? ' checked' : '') + '> Semua pengunjung (nama saja)</label><label><input type="radio" name="gPub" value="tidak"' + (p.pohon_publik === 'tidak' ? ' checked' : '') + '> Hanya keluarga yang masuk</label></div><small>Nomor HP, alamat, tanggal lahir, dan foto selalu hanya untuk yang sudah masuk.</small></div>' +
-        '<label class="isian"><span>Nomor WhatsApp admin untuk bantuan</span><input class="input" id="gKontak" type="tel" value="' + esc(p.kontak_admin) + '"><small>Tampil di kaki halaman. Kosongkan bila tidak ingin ditampilkan.</small></label>' +
-        '<div class="pemisah" style="margin:10px 0 0">Makam & pasarean leluhur (kartu di Beranda)</div>' +
-        '<label class="isian"><span>Judul kartu</span><input class="input" id="gMJudul" value="' + esc(p.makam_judul) + '" placeholder="Makam Leluhur Keluarga Kiem"></label>' +
-        '<label class="isian"><span>Alamat makam</span><textarea class="input" id="gMAlamat" style="min-height:70px" placeholder="Kosongkan bila kartu makam tidak ingin ditampilkan">' + esc(p.makam_alamat) + '</textarea></label>' +
-        '<label class="isian"><span>Tautan Google Maps atau koordinat</span><input class="input" id="gMMaps" value="' + esc(p.makam_maps) + '" placeholder="https://maps.app.goo.gl/… atau 0.7893,127.3772"><small>Buka lokasi di Google Maps → Bagikan → Salin link. Bila kosong, rute memakai alamat di atas.</small></label>' +
-        '<label class="isian"><span>Waktu kunjungan & adab ziarah</span><textarea class="input" id="gMInfo">' + esc(p.makam_info) + '</textarea><small>Satu baris satu poin. Awali dengan "Judul: isi" untuk membuat judul tebal, misalnya "Waktu ziarah: sewaktu-waktu".</small></label>' +
-        '<div><button class="tombol" id="gSimpan">Simpan pengaturan</button></div></div></div>';
+      const kepala = (ik, judul, desk) => '<div class="adm-panel-kepala peng-kepala"><h2>' + (K.IKON[ik] || '') + judul + '</h2></div><p class="peng-desk">' + desk + '</p>';
+      w.innerHTML = '<div class="peng-kisi">' +
+        '<section class="kartu adm-panel peng-kartu">' + kepala('beranda', 'Identitas & akses situs', 'Nama yang tampil di kepala situs, sambutan Beranda, pangkal pohon, dan siapa yang boleh melihat.') + '<div class="form">' +
+          '<div class="form-2"><label class="isian"><span>Nama situs</span><input class="input" id="gNama" value="' + esc(p.nama_situs) + '"></label><label class="isian"><span>Subjudul</span><input class="input" id="gSub" value="' + esc(p.subjudul) + '"></label></div>' +
+          '<label class="isian"><span>Sambutan di Beranda</span><textarea class="input" id="gSambut" style="min-height:96px">' + esc(p.sambutan) + '</textarea></label>' +
+          '<div class="isian"><span>Leluhur pangkal pohon</span><div id="gLeluhur"></div><small>Orang paling atas di pohon silsilah. Generasi dihitung dari sini.</small></div>' +
+          '<div class="isian"><span>Siapa yang boleh melihat pohon silsilah?</span><div class="pilihan-radio"><label><input type="radio" name="gPub" value="ya"' + (p.pohon_publik !== 'tidak' ? ' checked' : '') + '> Semua pengunjung (nama saja)</label><label><input type="radio" name="gPub" value="tidak"' + (p.pohon_publik === 'tidak' ? ' checked' : '') + '> Hanya keluarga yang masuk</label></div><small>Nomor HP, alamat, tanggal lahir, dan foto selalu hanya untuk yang sudah masuk.</small></div>' +
+          '<label class="isian"><span>Nomor WhatsApp admin untuk bantuan</span><input class="input" id="gKontak" type="tel" value="' + esc(p.kontak_admin) + '"><small>Dipakai tombol "WhatsApp Admin Silsilah" di kaki halaman. Kosongkan bila tidak ingin ditampilkan.</small></label>' +
+        '</div></section>' +
+        '<section class="kartu adm-panel peng-kartu">' + kepala('makam', 'Makam & pasarean leluhur', 'Isi kartu makam di Beranda: alamat, rute Google Maps, dan adab ziarah. Kosongkan alamat untuk menyembunyikan kartu.') + '<div class="form">' +
+          '<label class="isian"><span>Judul kartu</span><input class="input" id="gMJudul" value="' + esc(p.makam_judul) + '" placeholder="Makam Leluhur Keluarga Kiem"></label>' +
+          '<label class="isian"><span>Alamat makam</span><textarea class="input" id="gMAlamat" style="min-height:70px" placeholder="Kosongkan bila kartu makam tidak ingin ditampilkan">' + esc(p.makam_alamat) + '</textarea></label>' +
+          '<label class="isian"><span>Tautan Google Maps atau koordinat</span><input class="input" id="gMMaps" value="' + esc(p.makam_maps) + '" placeholder="https://maps.app.goo.gl/… atau 0.7893,127.3772"><small>Buka lokasi di Google Maps → Bagikan → Salin link. Bila kosong, rute memakai alamat di atas.</small></label>' +
+          '<label class="isian"><span>Waktu kunjungan & adab ziarah</span><textarea class="input" id="gMInfo" style="min-height:120px">' + esc(p.makam_info) + '</textarea><small>Satu baris satu poin. Awali dengan "Judul: isi" untuk membuat judul tebal, misalnya "Waktu ziarah: sewaktu-waktu".</small></label>' +
+        '</div></section>' +
+      '</div>' +
+      '<div class="peng-simpan"><span>' + (K.IKON.info || '') + 'Kedua kartu disimpan bersama dan langsung berlaku di seluruh situs.</span><button class="tombol" id="gSimpan">' + (K.IKON.simpan || '') + 'Simpan pengaturan</button></div>';
       const pl = pemilih($('#gLeluhur'), { nilai: p.leluhur_id, placeholder: 'Cari nama leluhur…' });
       $('#gSimpan').onclick = (e) => sibuk(e.currentTarget, async () => {
         const res = await API.panggil('pengaturan.simpan', { nama_situs: $('#gNama').value, subjudul: $('#gSub').value, sambutan: $('#gSambut').value, leluhur_id: pl.get(), pohon_publik: ($('input[name=gPub]:checked') || {}).value, kontak_admin: $('#gKontak').value, makam_judul: $('#gMJudul').value, makam_alamat: $('#gMAlamat').value, makam_maps: $('#gMMaps').value, makam_info: $('#gMInfo').value });

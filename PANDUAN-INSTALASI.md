@@ -65,7 +65,7 @@ Selama `js/config.js` belum diisi, situs berjalan dalam **mode contoh** (data fi
 ## D. Cara kerja login & usulan
 
 - **Pengunjung tanpa login** hanya melihat nama di pohon dan arsip. Nomor HP, alamat, tanggal lahir, foto, dan catatan hanya terlihat setelah masuk. Kalau ingin pohon pun tertutup, buka **Panel Admin → Sistem → Hak Akses** (atau Pengaturan) dan pilih **"Hanya keluarga yang masuk"**.
-- **Anggota keluarga** mendaftar sendiri di halaman **Daftar** dengan nomor HP dan PIN buatannya sendiri. Admin menerimanya di **Panel Admin → Akun Keluarga**.
+- **Anggota keluarga** mendaftar sendiri di halaman **Daftar** dengan nomor HP dan PIN buatannya sendiri. Saat mendaftar mereka menjawab soal hitungan (captcha) yang diperiksa server. Admin menerimanya di **Panel Admin → Sistem → Akun & Pengguna**.
 - Admin juga bisa **membuat akun** sendiri atau melakukan **Reset PIN**. PIN baru tampil sekali, lengkap dengan tombol untuk mengirimnya lewat WhatsApp.
 - **Usulan data** dari anggota (tambah, perbaiki, hapus) masuk ke **Panel Admin → Persetujuan → Usulan Masuk**. Admin bisa **Setujui**, **Periksa & ubah dulu**, atau **Tolak** dengan alasan. Perubahan yang dibuat admin langsung diterapkan.
 - Setelah 5 kali salah PIN, nomor itu dikunci 15 menit. Sesi login berlaku 30 hari.
@@ -76,11 +76,11 @@ Admin membuka panel lewat tombol **Panel Admin** di kanan atas situs (atau langs
 
 | Kelompok | Menu |
 |---|---|
-| Dashboard | Dashboard Utama: total anggota, keluarga, generasi, usulan, yang menunggu, grafik penambahan anggota, aktivitas & riwayat perubahan |
-| Manajemen Keluarga | Data Anggota (daftar + tambah & perbaiki data), Akun Keluarga, Pohon Silsilah, Hubungan Keluarga |
+| Dashboard | Dashboard Utama: total anggota, keluarga, generasi, usulan, yang menunggu, grafik penambahan anggota (jejak perubahan lengkap ada di Log Aktivitas) |
+| Manajemen Keluarga | Data Anggota (daftar + tambah & perbaiki data), Pohon Silsilah, Hubungan Keluarga |
 | Manajemen Konten | Galeri, Agenda, Kabar, Arsip Sejarah |
 | Persetujuan | Usulan Masuk, Disetujui, Ditolak, Riwayat Persetujuan |
-| Sistem | Manajemen Pengguna, Hak Akses, Pengaturan Website, Log Aktivitas |
+| Sistem | Akun & Pengguna (pendaftaran baru, semua akun, peran admin), Hak Akses, Pengaturan Website, Log Aktivitas |
 
 - Setiap daftar punya **pencarian**, **halaman 1-2-3**, dan tabel yang bisa **diurutkan** dengan mengetuk judul kolom.
 - Tombol **Ekspor CSV** mengunduh data halaman itu (bisa dibuka di Excel atau Google Sheets).
@@ -94,7 +94,7 @@ Admin membuka panel lewat tombol **Panel Admin** di kanan atas situs (atau langs
 - Jenis usulan: **Tambah anggota**, **Perbaiki data**, **Usulan hubungan keluarga** (ayah/ibu/pasangan), **Perbaikan informasi sejarah** (isi Arsip), dan **Hapus data ganda**.
 - Status: **Menunggu**, **Perlu perbaikan**, **Disetujui**, **Ditolak**. Admin dapat menekan **Minta perbaikan** dengan catatan. Pengusul melihat catatan itu di daftar *Usulan saya*, lalu menekan **Perbaiki usulan** dan mengirim ulang.
 - Server menolak hubungan yang mustahil: ayah tercatat perempuan, ibu tercatat laki-laki, orang tua yang ternyata keturunannya sendiri, atau pasangan yang merupakan orang tua/keturunannya. Pemeriksaan ini juga berlaku untuk admin.
-- Fitur ini membutuhkan **Kode.gs v2.4.0**. Tidak ada kolom baru di spreadsheet.
+- Fitur ini membutuhkan **Kode.gs v2.4.1** (v2.4.1 menambah captcha pendaftaran). Tidak ada kolom baru di spreadsheet.
 
 ## D2. Galeri, Milad, Agenda & Makam (Beranda)
 

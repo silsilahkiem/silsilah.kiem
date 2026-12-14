@@ -358,10 +358,22 @@
       if (!/^\d{6}$/.test(pin)) return gagal('PIN harus 6 angka.');
       if (/^(\d)\1{5}$/.test(pin) || pin === '123456' || pin === '654321') return gagal('PIN terlalu mudah ditebak. Pilih 6 angka lain.');
       if (d.setuju !== true) return gagal('Mohon baca dan setujui Kebijakan Privasi terlebih dahulu.');
+      const cap = captchaDemo[d.captcha_token]; delete captchaDemo[d.captcha_token];   // sekali pakai
+      if (!cap) return Object.assign(gagal('Silakan jawab captcha terlebih dahulu.'), { kode: 'CAPTCHA' });
+      if (cap.exp < Date.now()) return Object.assign(gagal('Captcha sudah kedaluwarsa. Jawab soal yang baru.'), { kode: 'CAPTCHA' });
+      if (String(d.captcha_jawaban || '').replace(/\s/g, '') !== String(cap.j)) return Object.assign(gagal('Jawaban captcha salah. Coba soal yang baru.'), { kode: 'CAPTCHA' });
       const ada = akun.find((x) => x.no_hp === hp);
       if (ada) return gagal(ada.status === 'menunggu' ? 'Nomor ini sudah mendaftar dan sedang menunggu persetujuan admin.' : 'Nomor ini sudah terdaftar. Silakan masuk.');
       akun.push({ no_hp: hp, nama: nama, peran: 'anggota', status: 'menunggu', pin: pin, anggota_id: d.anggota_id || '', keterangan: d.keterangan || '', dibuat: sekarang(), login_terakhir: '' });
       return ok({}, 'Pendaftaran terkirim. Admin keluarga akan memeriksa, lalu Anda bisa masuk dengan nomor HP dan PIN tadi.');
+    },
+    'captcha.baru': function () {
+      const op = ['+', '−', '×'][Math.floor(Math.random() * 3)], r = (n) => Math.floor(Math.random() * n);
+      let a, b, j;
+      if (op === '+') { a = 2 + r(18); b = 1 + r(9); j = a + b; } else if (op === '−') { a = 8 + r(12); b = 1 + r(7); j = a - b; } else { a = 2 + r(8); b = 2 + r(4); j = a * b; }
+      const t = 'demo' + Math.random().toString(16).slice(2, 18) + '.' + (Date.now() + 600000) + '.x';
+      captchaDemo[t] = { j: j, exp: Date.now() + 600000 };
+      return ok({ soal: a + ' ' + op + ' ' + b, token: t });
     },
     'auth.saya': (ctx) => ok({ me: me(ctx.akun) }),
     'auth.gantiPin': function (ctx, d) {
@@ -465,7 +477,8 @@
     }
   };
   const ADMIN = ['kabar.simpan', 'kabar.hapus', 'log.daftar', 'galeri.simpan', 'galeri.hapus', 'agenda.simpan', 'agenda.hapus', 'usulan.daftar', 'usulan.proses', 'anggota.simpan', 'anggota.hapus', 'akun.daftar', 'akun.simpan', 'akun.resetPin', 'arsip.simpan', 'arsip.hapus', 'pengaturan.simpan'];
-  const PUBLIK = ['data.muat', 'auth.masuk', 'auth.daftar'];
+  const captchaDemo = {};
+  const PUBLIK = ['data.muat', 'auth.masuk', 'auth.daftar', 'captcha.baru'];
 
   window.DemoServer = {
     akunContoh: [{ peran: 'Admin', hp: '081200000001', pin: '246810' }, { peran: 'Anggota', hp: '081200000002', pin: '135790' }],

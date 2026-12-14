@@ -684,3 +684,22 @@ button.kartu.arsip { font: inherit; cursor: pointer; width: 100%; }
 
 #kKabar { grid-column: 1 / -1; }
 #kKabar .daftar-kabar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-content: start; }
+
+/* ---------- Tombol lihat PIN & captcha pendaftaran (v2.4.1) ---------- */
+.pin-bungkus { position: relative; display: block; }
+.pin-bungkus .input { width: 100%; padding-right: 52px !important; padding-left: 52px !important; }
+.mata-pin { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--redup); cursor: pointer; }
+.mata-pin:hover { color: var(--emas-muda); background: rgba(217, 184, 76, .08); }
+.mata-pin:focus-visible { outline: 2px solid var(--emas-muda); outline-offset: 1px; }
+.mata-pin svg { width: 20px; height: 20px; }
+.captcha27 { display: flex; align-items: stretch; gap: 10px; }
+.captcha27 canvas { width: 200px; height: 60px; flex: none; border-radius: 12px; border: 1px solid rgba(235, 210, 126, .25); }
+.captcha27-baru { width: 52px; min-height: 60px; padding: 0 !important; flex: none; justify-content: center; }
+.captcha27-baru svg { width: 20px; height: 20px; margin: 0 !important; }
+.captcha27-jawab { flex: 1 1 auto; min-width: 0; text-align: center; font-size: 1.25rem !important; font-weight: 700; letter-spacing: .1em; }
+[data-captcha-pesan] { display: block; margin-top: 6px; }
+@media (max-width: 420px) {
+  .captcha27 { flex-wrap: wrap; }
+  .captcha27 canvas { width: calc(100% - 62px); height: auto; aspect-ratio: 10 / 3; }
+  .captcha27-jawab { flex-basis: 100%; min-height: 50px; }
+}

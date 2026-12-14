@@ -18,7 +18,6 @@
     { id: 'dasbor', t: 'Dashboard', item: [{ r: '', t: 'Dashboard Utama', ik: 'dasbor' }] },
     { id: 'data', t: 'Manajemen Keluarga', item: [
       { r: 'anggota', t: 'Data Anggota', ik: 'orang', sub: [{ r: 'anggota', t: 'Daftar anggota' }, { r: 'data', t: 'Tambah & perbaiki data' }] },
-      { r: 'akun', t: 'Akun Keluarga', ik: 'akun', lencana: 'akun' },
       { r: 'silsilah', t: 'Pohon Silsilah', ik: 'pohon' },
       { r: 'garis', t: 'Hubungan Keluarga', ik: 'garis' }] },
     { id: 'konten', t: 'Manajemen Konten', item: [
@@ -30,7 +29,7 @@
       { r: 'ditolak', t: 'Ditolak', ik: 'silang' },
       { r: 'riwayat', t: 'Riwayat Persetujuan', ik: 'riwayat' }] },
     { id: 'sistem', t: 'Sistem', item: [
-      { r: 'pengguna', t: 'Manajemen Pengguna', ik: 'pengguna' }, { r: 'hak-akses', t: 'Hak Akses', ik: 'perisai' },
+      { r: 'akun', t: 'Akun & Pengguna', ik: 'pengguna', lencana: 'akun' }, { r: 'hak-akses', t: 'Hak Akses', ik: 'perisai' },
       { r: 'pengaturan', t: 'Pengaturan Website', ik: 'gerigi' }, { r: 'log', t: 'Log Aktivitas', ik: 'log' }] }
   ];
   /** Rute lama #/kelola/<tab> → rute admin. */
@@ -52,8 +51,8 @@
       aksi: [['Tambah anggota', '#kTambah', 'plus']], statistik: statAnggota, isi: (w) => tab().anggota(w) },
     data: { judul: 'Tambah & Perbaiki Data', grup: 'Manajemen Keluarga', induk: 'Data Anggota', desk: 'Formulir lengkap untuk menambah orang, memperbaiki data, atau menghapus data ganda. Perubahan admin langsung diterapkan.',
       isi: (w, r) => sematan(w, (m) => K.HALAMAN.usulan(m, r)) },
-    akun: { judul: 'Akun Keluarga', grup: 'Manajemen Keluarga', desk: 'Pendaftaran yang menunggu persetujuan dan seluruh akun yang bisa masuk ke situs.',
-      aksi: [['Buat akun', '#aTambah', 'plus']], cari: true, isi: (w) => tab().akun(w) },
+    akun: { judul: 'Akun & Pengguna', grup: 'Sistem', desk: 'Satu tempat untuk pendaftaran baru, seluruh akun keluarga, dan peran admin. Ubah peran lewat tombol Ubah pada akun.',
+      aksi: [['Buat akun', '#aTambah', 'plus']], cari: true, isi: halAkun },
     silsilah: { judul: 'Pohon Silsilah', grup: 'Manajemen Keluarga', desk: 'Pohon silsilah lengkap. Ketuk kartu untuk membuka profil, mengubah data, atau menambah anak.',
       aksi: [['Tambah anggota', tambahAnggota, 'plus'], ['Unduh / cetak', () => window.Ekspor && Ekspor.buka(), 'unduh', 'garis']], isi: silsilah },
     garis: { judul: 'Hubungan Keluarga', grup: 'Manajemen Keluarga', desk: 'Telusuri jalur seseorang sampai leluhur dan periksa hubungan kekerabatan dua orang.',
@@ -75,8 +74,6 @@
     riwayat: { judul: 'Riwayat Persetujuan', grup: 'Persetujuan', desk: 'Semua usulan dari awal: menunggu, perlu perbaikan, disetujui, dan ditolak.', cari: true,
       ekspor: (r) => eksporUsulan('semua'),
       isi: (w, r) => tab().usulan(w, { q: { status: ['semua', 'menunggu', 'perbaikan', 'disetujui', 'ditolak'].indexOf(r.q.status) > -1 ? r.q.status : 'semua' } }, { dasar: '#/admin/riwayat', pilihan: ['semua', 'menunggu', 'perbaikan', 'disetujui', 'ditolak'] }) },
-    pengguna: { judul: 'Manajemen Pengguna', grup: 'Sistem', desk: 'Administrator yang dapat membuka panel ini. Tambah admin dari akun keluarga yang sudah aktif.',
-      aksi: [['Tambah admin', tambahAdmin, 'plus']], isi: pengguna },
     'hak-akses': { judul: 'Hak Akses', grup: 'Sistem', desk: 'Apa saja yang bisa dilakukan tamu, anggota keluarga, dan admin.', isi: hakAkses },
     log: { judul: 'Log Aktivitas', grup: 'Sistem', desk: 'Jejak setiap perubahan data: siapa, kapan, dan apa yang diubah.', isi: (w) => tab().riwayat(w) },
     pengaturan: { judul: 'Pengaturan Website', grup: 'Sistem', desk: 'Identitas situs, leluhur pangkal pohon, akses tamu, kontak, dan kartu makam.', isi: (w) => tab().pengaturan(w) },
@@ -154,6 +151,7 @@
   function tampil(main, r) {
     // Rute lama /kelola → /admin
     if (r.nama === 'kelola') { location.replace('#/admin/' + (ALIH[r.sub] || '')); return; }
+    if (r.sub === 'pengguna') { location.replace('#/admin/akun'); return; }   // menu lama digabung ke Akun & Pengguna
     if (!Sesi.token) { location.replace('#/masuk?ke=' + encodeURIComponent(location.hash)); return; }
     if (!Sesi.admin) {
       document.body.classList.remove('mode-admin');
@@ -165,6 +163,7 @@
     const ciut = pref.baca('ciut', false);
     document.body.classList.toggle('adm-ciut', !!ciut);
     document.title = h.judul + ' · Panel Administrasi KIEM';
+    const navLama = $('.adm-nav'), gulirNav = navLama ? navLama.scrollTop : null;
     main.innerHTML = '<div class="adm">' +
       '<header class="adm-kepala">' +
         '<button class="adm-ikon-tombol adm-hamburger" id="admLaci" aria-label="Buka menu" aria-controls="admSisi" aria-expanded="false">' + IK.garisTiga + '</button>' +
@@ -185,6 +184,16 @@
         '<div id="admHal" class="adm-hal adm-hal-' + (sub || 'dasbor') + '"><div class="adm-kerangka"><div class="kerangka" style="height:110px"></div><div class="kerangka" style="height:220px"></div></div></div>' +
       '</div></div></div>';
 
+    // Pertahankan posisi gulir menu samping agar menu tidak melompat ke atas saat berpindah halaman
+    const nav = $('.adm-nav');
+    if (nav) {
+      if (gulirNav !== null) nav.scrollTop = gulirNav;
+      const ak = $('.adm-nav .aktif');
+      if (ak) {
+        const atas = ak.getBoundingClientRect().top - nav.getBoundingClientRect().top;
+        if (atas < 0 || atas + ak.offsetHeight > nav.clientHeight) nav.scrollTop += atas - nav.clientHeight / 2 + ak.offsetHeight / 2;
+      }
+    }
     ikatShell(h);
     const eb = $('[data-ekspor]'); if (eb) eb.onclick = () => sibuk(eb, () => unduhCsv(sub || 'dasbor', h.ekspor || EKSPOR[sub], r));
     const w = $('#admHal');
@@ -361,7 +370,6 @@
       baris: Sil.daftar.slice().sort((a, b) => (a.gen || 99) - (b.gen || 99) || a.id.localeCompare(b.id)).map((p) => [p.id, p.nama, p.panggilan, p.jk === 'P' ? 'Perempuan' : 'Laki-laki', p.gen || '', p.wafat ? 'Wafat' : 'Hidup',
         p.akar === p || (Sil.akar && Sil.akar.id === p.id) ? 'Leluhur' : p.menantu ? 'Pasangan' : p.darah ? 'Keturunan' : 'Belum terhubung', nm(p.ayah_id), nm(p.ibu_id), Sil.pasanganDari(p).map((x) => x.nama).join('; '), p.cabang ? nm(p.cabang) : '', p.anak_ke, p.tempat_lahir, p.tgl_lahir, p.tgl_wafat, p.no_hp, p.alamat]) }),
     akun: () => eksporAkun(false),
-    pengguna: () => eksporAkun(true),
     galeri: () => ({ kolom: ['Judul', 'Lokasi', 'Tanggal', 'Akses', 'Tampil', 'Pilihan utama', 'Urutan', 'URL gambar', 'Keterangan'], baris: (K.S.galeri || []).map((x) => [x.judul, x.lokasi, x.tanggal, x.akses, x.tampil, x.unggulan, x.urutan, x.gambar_url, x.keterangan]) }),
     agenda: () => ({ kolom: ['Jenis', 'Judul', 'Tanggal', 'Jam', 'Lokasi', 'Akses', 'Tampil', 'Jumlah hadir', 'Daftar hadir'], baris: (K.S.agenda || []).map((x) => [x.jenis, x.judul, x.tanggal, x.jam, x.lokasi, x.akses, x.tampil, x.hadir || 0, (x.daftar_hadir || []).join('; ')]) }),
     kabar: () => ({ kolom: ['Jenis', 'Judul', 'Tanggal', 'Akses', 'Tampil', 'Anggota terkait', 'Ditulis oleh', 'Isi'], baris: (K.S.kabar || []).map((x) => [x.jenis, x.judul, x.tanggal, x.akses, x.tampil, String(x.anggota_id || '').split(',').filter(Boolean).map(nm).join('; '), x.dibuat_oleh, x.isi]) }),
@@ -419,10 +427,6 @@
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.kotakMasuk + 'Perlu tindakan</h2><a href="#/admin/usulan">Lihat semua</a></div><div id="dTindak"><div class="kerangka" style="height:150px"></div></div></section>' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.orang + 'Statistik penambahan anggota</h2><small class="adm-redup">6 bulan terakhir</small></div><div id="dTambah"><div class="kerangka" style="height:150px"></div></div></section>' +
       '</div>' +
-      '<div class="adm-kisi-2">' +
-        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.log + 'Aktivitas terbaru</h2><a href="#/admin/log">Log lengkap</a></div><div id="dLog"><div class="kerangka" style="height:150px"></div></div></section>' +
-        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.riwayat + 'Riwayat perubahan data</h2><a href="#/admin/log">Semua</a></div><div id="dUbah"><div class="kerangka" style="height:150px"></div></div></section>' +
-      '</div>' +
       '<div class="adm-kisi-3">' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.pohon + 'Sebaran per generasi</h2><a href="#/admin/silsilah">Pohon</a></div>' + sebaranGenerasi() + '</section>' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.galeri + 'Konten situs</h2></div><ul class="adm-ringkas">' +
@@ -464,16 +468,6 @@
       bulan.map((b) => '<div class="adm-grafik-kol" title="' + b.t + ': ' + b.n + ' anggota"><b>' + b.n + '</b><i style="height:' + Math.max(4, Math.round(b.n / maks * 100)) + '%"></i><span>' + b.t + '</span></div>').join('') + '</div>' +
       '<p class="adm-redup" style="margin:10px 0 0">' + (total ? '<b>' + total + ' anggota</b> ditambahkan dalam 6 bulan terakhir (lewat usulan yang disetujui dan input admin).' : 'Belum ada penambahan anggota tercatat dalam 6 bulan terakhir.') + '</p>';
 
-    const AKSI = K.Kelola.AKSI;
-    const lgs = log.filter((x) => x.aksi !== 'MASUK').slice(0, 6);
-    $('#dLog').innerHTML = lgs.length ? '<ul class="adm-linimasa">' + lgs.map((x) => { const ak = AKSI[x.aksi] || [x.aksi, 'abu']; return '<li><span class="adm-linimasa-titik ' + ak[1] + '"></span><div><b>' + esc(x.nama || x.no_hp) + '</b> <span class="lencana ' + ak[1] + '">' + esc(ak[0]) + '</span><small>' + esc(x.waktu) + '</small></div></li>'; }).join('') + '</ul>'
-      : '<div class="adm-kosong">' + IK.log + '<b>Belum ada aktivitas</b><span>Perubahan data akan tercatat di sini.</span></div>';
-    const DATA = ['ANGGOTA_TAMBAH', 'ANGGOTA_UBAH', 'ANGGOTA_HAPUS', 'USULAN_LANGSUNG', 'PROSES_USULAN', 'ARSIP_TAMBAH', 'ARSIP_HAPUS'];
-    const ubah = log.filter((x) => DATA.indexOf(x.aksi) > -1).slice(0, 6);
-    const ket = (t) => String(t || '').replace(/\bA\d{4}\b/g, (id) => { const o = Sil.get(id); return o ? o.nama : id; });
-    $('#dUbah').innerHTML = ubah.length ? '<div class="tabel-wadah adm-tanpa-hal"><table class="tabel adm-tabel-ringkas"><thead><tr><th>Waktu</th><th>Oleh</th><th>Perubahan</th></tr></thead><tbody>' +
-      ubah.map((x) => { const ak = AKSI[x.aksi] || [x.aksi, 'abu']; return '<tr><td style="white-space:nowrap;color:var(--redup)">' + esc(String(x.waktu).slice(0, 16)) + '</td><td><b>' + esc(x.nama || x.no_hp) + '</b></td><td><span class="lencana ' + ak[1] + '">' + esc(ak[0]) + '</span> ' + esc(ket(x.detail)) + '</td></tr>'; }).join('') + '</tbody></table></div>'
-      : '<div class="adm-kosong">' + IK.riwayat + '<b>Belum ada perubahan data</b><span>Penambahan, perubahan, dan penghapusan data akan tercatat di sini.</span></div>';
   }
   function sebaranGenerasi() {
     const per = {};
@@ -500,59 +494,20 @@
   function sematan(w, fn) { w.innerHTML = '<div class="adm-sematan"></div>'; fn($('.adm-sematan', w)); }
 
   // ================= Halaman: Manajemen Pengguna =================
-  function tampilPin(a, pin, judul) {
-    const pesan = encodeURIComponent('Assalamualaikum ' + a.nama + '. PIN baru akun Anda di situs silsilah KIEM: ' + pin + '\nSilakan ganti PIN setelah masuk (menu Akun Saya).\n' + location.origin + location.pathname);
-    const hp = String(a.no_hp).replace(/\D/g, '').replace(/^0/, '62');
-    modal('<h3>' + esc(judul) + '</h3><p>Sampaikan PIN ini kepada <b>' + esc(a.nama) + '</b>. PIN hanya ditampilkan sekali.</p><div class="kotak-pin"><b>' + esc(pin) + '</b></div>' +
-      '<div class="modal-kaki"><a class="tombol garis" target="_blank" rel="noopener" href="https://wa.me/' + hp + '?text=' + pesan + '">Kirim lewat WhatsApp</a><button class="tombol" data-tutup-modal>Selesai</button></div>', { tanpaFokus: true });
-  }
-  let akunCache = null;
-  async function pengguna(w) {
-    const res = await API.panggil('akun.daftar');
-    if (!res.success) { w.innerHTML = '<div class="kartu kosong">' + esc(res.message) + '</div>'; return; }
-    akunCache = res.data.akun;
-    const admin = akunCache.filter((a) => a.peran === 'admin'), aktif = akunCache.filter((a) => a.status === 'aktif');
-    const meHp = (Sesi.me || {}).no_hp;
-    w.innerHTML = '<div class="adm-stat">' + [{ ik: 'perisai', label: 'Administrator', nilai: admin.length, ket: admin.filter((a) => a.status === 'aktif').length + ' aktif' },
-      { ik: 'akun', label: 'Total akun', nilai: akunCache.length, ket: aktif.length + ' aktif' },
-      { ik: 'kunci', label: 'Nonaktif', nilai: akunCache.filter((a) => a.status === 'nonaktif').length, ket: 'tidak bisa masuk' }].map(kartuStat).join('') + '</div>' +
-      '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.perisai + 'Administrator</h2></div>' +
-      '<div class="tabel-wadah"><table class="tabel"><thead><tr><th>Nama</th><th>Nomor HP</th><th>Status</th><th>Masuk terakhir</th><th></th></tr></thead><tbody>' +
-      admin.map((a) => '<tr><td><div class="adm-sel-orang">' + avatar({ nama: a.nama, jk: '' }) + '<div><b>' + esc(a.nama) + '</b>' + (a.no_hp === meHp ? '<small>Anda</small>' : '') + '</div></div></td><td>' + esc(a.no_hp) + '</td><td>' +
-        ({ aktif: '<span class="lencana hijau">Aktif</span>', menunggu: '<span class="lencana emas">Menunggu</span>', nonaktif: '<span class="lencana abu">Nonaktif</span>' }[a.status] || esc(a.status)) + '</td><td style="color:var(--redup)">' + esc(a.login_terakhir || '—') + '</td>' +
-        '<td class="adm-sel-aksi"><button class="tombol garis kecil" data-reset="' + esc(a.no_hp) + '">Reset PIN</button><button class="tombol bahaya kecil" data-turun="' + esc(a.no_hp) + '">Jadikan anggota</button></td></tr>').join('') +
-      '</tbody></table></div></section>' +
-      '<p class="adm-catatan">' + IK.perisai + 'Admin dapat mengubah semua data dan menyetujui usulan. Berikan peran ini hanya kepada orang yang dipercaya keluarga. Sistem selalu menjaga minimal satu admin aktif.</p>';
-    w.onclick = async (e) => {
-      const b = e.target.closest('[data-reset],[data-turun]'); if (!b) return;
-      const hp = b.dataset.reset || b.dataset.turun, a = akunCache.find((x) => x.no_hp === hp);
-      if (b.dataset.reset) {
-        if (!(await konfirmasi('Buat PIN baru untuk ' + a.nama + '?', 'PIN lama tidak berlaku lagi dan ia keluar dari semua perangkat.', 'Buat PIN baru'))) return;
-        const r = await API.panggil('akun.resetPin', { no_hp: hp }); if (!r.success) return notif(r.message, true);
-        return tampilPin(a, r.data.pin, 'PIN baru');
+  // ================= Halaman: Akun & Pengguna (gabungan) =================
+  function halAkun(w) {
+    w.innerHTML = '<div class="adm-stat" id="akStat">' + ['Administrator', 'Total akun', 'Menunggu persetujuan', 'Nonaktif'].map((l) => kartuStat({ ik: 'akun', label: l, nilai: '…', ket: 'memuat' })).join('') + '</div><div id="akIsi"></div>';
+    return tab().akun($('#akIsi', w), {
+      setelah(l) {
+        const st = $('#akStat'); if (!st) return;
+        const admin = l.filter((a) => a.peran === 'admin');
+        const tunggu = l.filter((a) => a.status === 'menunggu').length;
+        st.innerHTML = [
+          { ik: 'perisai', label: 'Administrator', nilai: admin.length, ket: admin.filter((a) => a.status === 'aktif').length + ' aktif' },
+          { ik: 'akun', label: 'Total akun', nilai: l.length, ket: l.filter((a) => a.status === 'aktif').length + ' aktif' },
+          { ik: 'kotakMasuk', label: 'Menunggu persetujuan', nilai: tunggu, ket: tunggu ? 'perlu diperiksa' : 'tidak ada', nada: tunggu ? 'emas' : '' },
+          { ik: 'kunci', label: 'Nonaktif', nilai: l.filter((a) => a.status === 'nonaktif').length, ket: 'tidak bisa masuk' }].map(kartuStat).join('');
       }
-      const diriSendiri = hp === meHp;
-      if (!(await konfirmasi('Cabut peran admin ' + a.nama + '?', diriSendiri ? 'Anda akan kehilangan akses ke panel administrasi ini.' : a.nama + ' tetap bisa masuk sebagai anggota keluarga biasa.', 'Jadikan anggota', true))) return;
-      await sibuk(b, async () => {
-        const r = await API.panggil('akun.simpan', { no_hp: hp, peran: 'anggota', status: a.status, anggota_id: a.anggota_id });
-        notif(r.message, !r.success);
-        if (r.success) { if (diriSendiri) { await K.muatData(true, true); location.hash = '#/'; } else pengguna(w); }
-      });
-    };
-  }
-  async function tambahAdmin() {
-    const res = akunCache ? { success: true, data: { akun: akunCache } } : await API.panggil('akun.daftar');
-    if (!res.success) return notif(res.message, true);
-    const calon = res.data.akun.filter((a) => a.peran !== 'admin' && a.status === 'aktif');
-    if (!calon.length) return modal('<h3>Tambah admin</h3><p>Belum ada akun anggota yang aktif. Buat atau terima akun di <a href="#/admin/akun" data-tutup-modal>Akun Keluarga</a> terlebih dahulu.</p><div class="modal-kaki"><button class="tombol" data-tutup-modal>Mengerti</button></div>');
-    const k = modal('<h3>Tambah admin</h3><p>Pilih akun keluarga yang sudah aktif untuk dijadikan admin.</p><label class="isian"><span>Akun</span><select class="input" id="mCalon">' +
-      calon.map((a) => '<option value="' + esc(a.no_hp) + '">' + esc(a.nama + ' — ' + a.no_hp) + '</option>').join('') + '</select></label>' +
-      '<div class="modal-kaki"><button class="tombol garis" data-tutup-modal>Batal</button><button class="tombol" id="mJadikan">Jadikan admin</button></div>');
-    k.querySelector('#mJadikan').onclick = (e) => sibuk(e.currentTarget, async () => {
-      const a = calon.find((x) => x.no_hp === k.querySelector('#mCalon').value);
-      const r = await API.panggil('akun.simpan', { no_hp: a.no_hp, peran: 'admin', status: a.status, anggota_id: a.anggota_id });
-      if (!r.success) return notif(r.message, true);
-      tutupModal(); notif(a.nama + ' sekarang admin.'); akunCache = null; pengguna($('#admHal'));
     });
   }
 
@@ -580,7 +535,7 @@
         '<div class="pilihan-radio" id="hPub"><label><input type="radio" name="hPub" value="ya"' + (pub ? ' checked' : '') + '> Tamu boleh melihat (nama saja)</label><label><input type="radio" name="hPub" value="tidak"' + (pub ? '' : ' checked') + '> Hanya keluarga yang masuk</label></div>' +
         '<div style="margin-top:14px"><button class="tombol" id="hSimpan">Simpan akses tamu</button></div></section>' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.pengguna + 'Peran & penjagaan</h2></div><ul class="adm-poin">' +
-          '<li><b>Peran ditetapkan per akun</b> di <a href="#/admin/akun">Akun Keluarga</a> atau <a href="#/admin/pengguna">Manajemen Pengguna</a>.</li>' +
+          '<li><b>Peran ditetapkan per akun</b> di menu <a href="#/admin/akun">Akun & Pengguna</a> (tombol Ubah → Peran).</li>' +
           '<li><b>Server memeriksa ulang</b> setiap permintaan. Menyembunyikan tombol saja tidak cukup, jadi anggota biasa tetap ditolak walau mencoba memanggil fungsi admin.</li>' +
           '<li><b>Sesi berlaku 30 hari</b> dan langsung dicabut bila PIN direset atau akun dinonaktifkan.</li>' +
           '<li><b>Salah PIN 5 kali</b> mengunci nomor tersebut selama 15 menit.</li></ul></section>' +

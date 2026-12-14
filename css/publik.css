@@ -52,7 +52,7 @@ a.kartu:hover, button.kartu:hover { box-shadow: var(--bayang-naik); }
 .merek-teks strong { font-family: var(--serif); letter-spacing: .26em; font-size: 1.35rem; }
 
 /* ---------- Judul bagian ---------- */
-.bagian27 { padding: clamp(26px, 4.5vw, 52px) 0; }
+.bagian27 { padding: clamp(18px, 2.6vw, 30px) 0; }
 .judul27 { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px 24px; flex-wrap: wrap; margin-bottom: 22px; }
 .judul27 > div { flex: 1 1 420px; min-width: 0; }
 .judul27 h2, .judul27 h1 { margin: 2px 0 6px; color: var(--krem); }
@@ -64,7 +64,7 @@ a.kartu:hover, button.kartu:hover { box-shadow: var(--bayang-naik); }
   background: radial-gradient(900px 520px at 78% 30%, rgba(217, 184, 76, .10), transparent 62%), linear-gradient(180deg, rgba(5, 42, 34, .0), rgba(5, 42, 34, .55)); }
 .hero27::before { content: ''; position: absolute; inset: 0; background: url('../assets/pola.png') repeat center / 620px auto; opacity: .09; pointer-events: none;
   -webkit-mask-image: radial-gradient(ellipse 60% 75% at 75% 45%, #000 10%, transparent 72%); mask-image: radial-gradient(ellipse 60% 75% at 75% 45%, #000 10%, transparent 72%); }
-.hero27-isi { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
+.hero27-isi { position: relative; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(235, 210, 126, .3); background: rgba(217, 184, 76, .08); color: var(--emas-muda); font-size: .8rem; font-weight: 700; letter-spacing: .06em; animation: naik .6s var(--mulus) both; }
 .eyebrow svg.ik { width: 16px; height: 16px; }
 .hero27 h1 { margin: 18px 0 16px; display: flex; flex-direction: column; gap: 6px; animation: naik .7s .05s var(--mulus) both; }
@@ -74,21 +74,21 @@ a.kartu:hover, button.kartu:hover { box-shadow: var(--bayang-naik); }
 .hero27-cta { animation: naik .7s .15s var(--mulus) both; }
 .hero27-cta .tombol { min-height: 50px; padding: 12px 22px; }
 .hero27-foto { position: relative; margin: 0; display: grid; place-items: center; animation: naik .8s .1s var(--mulus) both; }
-.hero27-foto img { position: relative; width: min(380px, 100%); height: auto; border-radius: 26px; filter: drop-shadow(0 26px 50px rgba(0, 0, 0, .45)); animation: apung 9s ease-in-out infinite; }
+.hero27-foto img { position: relative; width: min(400px, 100%); height: auto; border-radius: 26px; filter: drop-shadow(0 26px 50px rgba(0, 0, 0, .45)); animation: apung 9s ease-in-out infinite; }
 .hero27-foto-cahaya { position: absolute; width: 86%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(217, 184, 76, .2), transparent 66%); animation: denyut 6s ease-in-out infinite; }
 @keyframes apung { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 
 /* Kutipan berganti di hero */
-.kt27 { position: relative; display: flex; align-items: center; gap: 16px 22px; margin-top: clamp(28px, 4vw, 44px); padding: 18px 22px; border-radius: 18px; background: rgba(4, 32, 26, .55); border: 1px solid rgba(235, 210, 126, .14); backdrop-filter: blur(6px); animation: naik .7s .25s var(--mulus) both; }
-.kt27-titik { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--emas); box-shadow: 0 0 0 5px rgba(217, 184, 76, .14); align-self: flex-start; margin-top: 9px; }
+.kt27 { position: relative; display: flex; align-items: center; gap: 12px 18px; margin-top: clamp(26px, 3.4vw, 40px); padding: 14px 16px 14px 18px; text-align: left; width: 100%; border-radius: 18px; background: rgba(4, 32, 26, .55); border: 1px solid rgba(235, 210, 126, .14); backdrop-filter: blur(6px); animation: naik .7s .25s var(--mulus) both; }
+.kt27-titik { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--emas); box-shadow: 0 0 0 4px rgba(217, 184, 76, .14); align-self: flex-start; margin-top: 8px; }
 .kt27-isi { flex: 1 1 auto; min-width: 0; display: grid; align-items: center; }
-.kt27-teks { grid-area: 1 / 1; margin: 0; line-height: 1.65; font-size: 1rem; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .4s ease, transform .4s ease, visibility 0s linear .4s; }
+.kt27-teks { grid-area: 1 / 1; margin: 0; line-height: 1.6; font-size: .9rem; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity .4s ease, transform .4s ease, visibility 0s linear .4s; }
 .kt27-teks.aktif { opacity: 1; visibility: visible; transform: none; transition: opacity .45s ease .15s, transform .45s ease .15s, visibility 0s; }
 .kt27-teks q { font-family: var(--serif); font-style: italic; font-weight: 600; color: var(--emas-muda); quotes: '\201C' '\201D'; }
-.kt27-sumber { color: var(--krem); font-size: .9rem; white-space: nowrap; }
+.kt27-sumber { color: var(--krem); font-size: .8rem; white-space: nowrap; }
 .kt27-kanan { flex: none; display: flex; align-items: center; gap: 12px; }
-.kt27-label { color: #8FC9B8; font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
-.kt27-tombol { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid rgba(235, 210, 126, .35); background: rgba(217, 184, 76, .1); color: var(--emas-muda); cursor: pointer; transition: background .2s, border-color .2s; }
+.kt27-label { color: #8FC9B8; font-size: .7rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.kt27-tombol { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; border: 1px solid rgba(235, 210, 126, .35); background: rgba(217, 184, 76, .1); color: var(--emas-muda); cursor: pointer; transition: background .2s, border-color .2s; }
 .kt27-tombol:hover { background: rgba(217, 184, 76, .2); border-color: var(--emas); }
 .kt27-tombol:focus-visible { outline: 2px solid var(--emas-muda); outline-offset: 3px; }
 .kt27-tombol svg { width: 20px; height: 20px; }

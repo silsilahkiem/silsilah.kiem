@@ -435,6 +435,68 @@
         : '<div class="kartu kosong">Belum ada arsip.</div>') + '</div></section>';
   };
 
+
+  // ============ Tombol lihat/sembunyikan PIN ============
+  function pasangMata(root) {
+    $$('input.input-pin[type=password]', root).forEach((inp) => {
+      if (inp.parentElement.classList.contains('pin-bungkus')) return;
+      const w = document.createElement('span'); w.className = 'pin-bungkus';
+      inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'mata-pin'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Tampilkan PIN'); b.title = 'Tampilkan PIN';
+      b.innerHTML = IKON.mata; w.appendChild(b);
+      b.addEventListener('click', () => {
+        const lihat = inp.type === 'password';
+        inp.type = lihat ? 'text' : 'password';
+        b.innerHTML = lihat ? IKON.mataTutup : IKON.mata;
+        b.setAttribute('aria-pressed', String(lihat));
+        b.setAttribute('aria-label', lihat ? 'Sembunyikan PIN' : 'Tampilkan PIN'); b.title = b.getAttribute('aria-label');
+        inp.focus({ preventScroll: true });
+      });
+    });
+  }
+
+  // ============ Captcha pendaftaran ============
+  // Soal dibuat & diperiksa server (captcha.baru → auth.daftar). Gambar hanya tampilan.
+  const KATA_ANGKA = ['nol', 'satu', 'dua', 'tiga', 'empat', 'lima', 'enam', 'tujuh', 'delapan', 'sembilan', 'sepuluh', 'sebelas'];
+  function sebutAngka(n) { n = Number(n); return n < 12 ? KATA_ANGKA[n] : n < 20 ? KATA_ANGKA[n - 10] + ' belas' : String(n); }
+  function gambarCaptcha(kanvas, soal) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), W = 200, H = 60;
+    kanvas.width = W * dpr; kanvas.height = H * dpr;
+    const c = kanvas.getContext('2d'); c.scale(dpr, dpr);
+    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#0D493A'); g.addColorStop(1, '#07352B');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(217,184,76,' + (0.08 + Math.random() * 0.18) + ')'; c.beginPath(); c.arc(Math.random() * W, Math.random() * H, Math.random() * 1.8, 0, 7); c.fill(); }
+    for (let i = 0; i < 4; i++) { c.strokeStyle = 'rgba(235,210,126,' + (0.15 + Math.random() * 0.2) + ')'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, Math.random() * H); c.bezierCurveTo(W / 3, Math.random() * H, W * 2 / 3, Math.random() * H, W, Math.random() * H); c.stroke(); }
+    const teks = (soal + ' = ?').split('');
+    let x = 16;
+    c.textBaseline = 'middle';
+    teks.forEach((ch) => {
+      if (ch === ' ') { x += 8; return; }
+      c.save(); c.translate(x, H / 2 + (Math.random() * 8 - 4)); c.rotate((Math.random() - 0.5) * 0.45);
+      c.font = '700 ' + (24 + Math.floor(Math.random() * 6)) + 'px "Playfair Display", Georgia, serif';
+      c.fillStyle = Math.random() > 0.5 ? '#EBD27E' : '#F4F5F0'; c.fillText(ch, 0, 0);
+      x += c.measureText(ch).width + 4; c.restore();
+    });
+  }
+  function pasangCaptcha(kotak) {
+    const kanvas = kotak.querySelector('canvas'), inp = kotak.querySelector('input'), baru = kotak.querySelector('[data-captcha-baru]'), pesan = kotak.querySelector('[data-captcha-pesan]');
+    const st = { token: '' };
+    async function muat() {
+      st.token = ''; inp.value = ''; pesan.textContent = 'Memuat soal…'; baru.disabled = true;
+      const r = await API.panggil('captcha.baru');
+      baru.disabled = false;
+      if (!r.success) { pesan.textContent = 'Soal verifikasi belum bisa dimuat. Muat ulang halaman, atau hubungi admin keluarga.'; return; }
+      st.token = r.data.token; pesan.textContent = 'Hitung soal pada gambar, lalu tulis jawabannya dalam angka.';
+      gambarCaptcha(kanvas, r.data.soal);
+      const [a, op, b] = r.data.soal.split(' ');
+      kanvas.setAttribute('aria-label', 'Soal verifikasi: ' + sebutAngka(a) + ' ' + ({ '+': 'tambah', '−': 'kurang', '×': 'kali' }[op] || op) + ' ' + sebutAngka(b));
+    }
+    baru.addEventListener('click', () => { muat(); inp.focus({ preventScroll: true }); });
+    muat();
+    return { data: () => ({ captcha_token: st.token, captcha_jawaban: inp.value.trim() }), muat, inp };
+  }
+
   // ============ Halaman: Masuk / Daftar / Akun ============
   HALAMAN.masuk = function (main, r, wajib) {
     if (Sesi.token && !wajib) { location.hash = '#/akun'; return; }
@@ -446,6 +508,7 @@
       '<p class="tautan-kecil">Belum punya akun? <a href="#/daftar">Daftar sebagai keluarga</a><br>Lupa PIN? Hubungi admin keluarga untuk dibuatkan PIN baru.</p>' +
       (API.DEMO ? '<div class="petunjuk-demo">Akun contoh:<br>' + DemoServer.akunContoh.map((a) => '<b>' + a.peran + '</b> — HP ' + a.hp + ', PIN ' + a.pin + ' <button type="button" class="tombol hantu kecil" data-isi="' + a.hp + '|' + a.pin + '">Isi</button>').join('<br>') + '</div>' : '') +
       '</div></div>';
+    pasangMata(main);
     $$('[data-isi]', main).forEach((b) => b.onclick = () => { const [h, p] = b.dataset.isi.split('|'); $('#fMasuk').hp.value = h; $('#fMasuk').pin.value = p; });
     $('#fMasuk').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -473,16 +536,23 @@
       (Sil.daftar.length ? '<div class="isian"><span>Nama Anda di silsilah (jika sudah ada)</span><div id="dSaya"></div><small>Lewati bila nama Anda belum tercatat.</small></div>' : '') +
       '<label class="isian"><span>Hubungan Anda dengan keluarga Kiem</span><textarea class="input" name="ket" maxlength="300" placeholder="Contoh: anak kedua dari Bapak Hasan, cucu dari Ibu Aminah"></textarea></label>' +
       '<label class="centang"><input type="checkbox" name="setuju" required><span>Saya telah membaca <a href="#/privasi" target="_blank">Kebijakan Privasi</a> dan setuju data saya disimpan untuk keperluan silsilah keluarga.</span></label>' +
+      '<div class="isian"><span id="cJudul">Verifikasi keamanan</span><div class="captcha27" id="cKotak"><canvas width="200" height="60" role="img" aria-label="Soal verifikasi"></canvas>' +
+        '<button type="button" class="tombol garis captcha27-baru" data-captcha-baru aria-label="Ganti soal" title="Ganti soal">' + IKON.putar + '</button>' +
+        '<input class="input captcha27-jawab" name="captcha" inputmode="numeric" pattern="\\d{1,3}" maxlength="3" autocomplete="off" placeholder="Jawaban" aria-labelledby="cJudul" aria-describedby="cPesan" required></div>' +
+        '<small id="cPesan" data-captcha-pesan aria-live="polite"></small></div>' +
       '<button class="tombol" type="submit">Kirim pendaftaran</button></form><p class="tautan-kecil">Sudah punya akun? <a href="#/masuk">Masuk</a></p></div></div>';
     const saya = Sil.daftar.length ? pemilih($('#dSaya'), { placeholder: 'Cari nama Anda…' }) : null;
+    pasangMata(main);
+    const cap = pasangCaptcha($('#cKotak').parentNode);
     $('#fDaftar').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
       if (f.pin.value !== f.pin2.value) { notif('PIN dan ulangan PIN tidak sama.', true); return; }
       await sibuk(f.querySelector('button[type=submit]'), async () => {
         if (!f.setuju.checked) { notif('Mohon setujui Kebijakan Privasi terlebih dahulu.', true); return; }
-        const res = await API.panggil('auth.daftar', { nama: f.nama.value, hp: f.hp.value, pin: f.pin.value, anggota_id: saya ? saya.get() : '', keterangan: f.ket.value, setuju: f.setuju.checked });
-        if (!res.success) { notif(res.message, true); return; }
+        if (!/^\d{1,3}$/.test(cap.inp.value.trim())) { notif('Tulis jawaban soal verifikasi dalam angka.', true); cap.inp.focus(); return; }
+        const res = await API.panggil('auth.daftar', Object.assign({ nama: f.nama.value, hp: f.hp.value, pin: f.pin.value, anggota_id: saya ? saya.get() : '', keterangan: f.ket.value, setuju: f.setuju.checked }, cap.data()));
+        if (!res.success) { notif(res.message, true); cap.muat(); if (res.kode === 'CAPTCHA') cap.inp.focus(); return; }
         main.innerHTML = '<div class="halaman-masuk"><div class="kartu kartu-masuk" style="text-align:center"><img src="assets/logo.png" alt="" style="width:84px;height:84px;margin:0 auto 12px"><h2>Pendaftaran terkirim</h2><p style="color:var(--redup)">' + esc(res.message) + '</p><a class="tombol" href="#/">Kembali ke Beranda</a></div></div>';
       });
     });
@@ -501,6 +571,7 @@
       '<label class="isian"><span>PIN baru</span><input class="input input-pin" name="baru" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" required autocomplete="new-password"></label></div><div><button class="tombol" type="submit">Simpan PIN baru</button></div></form></div></div></div></section>';
     const bp = $('[data-profil]', main); if (bp) bp.onclick = () => bukaProfil(bp.dataset.profil);
     $('#bKeluar').onclick = () => { Sesi.keluar(); S.siap = false; S.lencanaAdmin = 0; notif('Anda sudah keluar.'); location.hash = '#/'; muatData(); };
+    pasangMata(main);
     $('#fPin').addEventListener('submit', async (e) => {
       e.preventDefault(); const f = e.target;
       await sibuk(f.querySelector('button'), async () => {

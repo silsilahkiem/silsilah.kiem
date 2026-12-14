@@ -439,6 +439,22 @@ th[aria-sort="descending"] .adm-urut-ik::before { content: '↓'; }
 body.mode-admin .modal .fa-nav { background: #EEF0E9; }
 body.mode-admin .modal .fa-kaki { background: #FAFBF7; }
 
+/* ---------- v2.4.1: jarak kartu bertumpuk, Pengaturan 2 kartu ---------- */
+.adm-hal > .adm-panel + .adm-kisi-2,
+.adm-hal > .adm-panel + .adm-panel,
+.adm-hal > .adm-kisi-2 + .adm-panel,
+.adm-hal > .adm-stat + .adm-panel { margin-top: 18px; }
+.adm-hal-hak-akses .adm-kisi-2 { align-items: stretch; margin-bottom: 0; }
+.adm-hal-hak-akses .adm-kisi-2 > .adm-panel { height: 100%; }
+.peng-kisi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.peng-kartu .peng-kepala { margin-bottom: 4px; }
+.peng-desk { margin: 0 0 18px; color: var(--redup); font-size: .9rem; line-height: 1.6; }
+.peng-simpan { position: sticky; bottom: 12px; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px 18px; flex-wrap: wrap; margin-top: 18px; padding: 14px 18px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E4E7DE; box-shadow: 0 10px 30px rgba(7, 53, 43, .12); }
+.peng-simpan > span { display: flex; align-items: center; gap: 8px; color: var(--redup); font-size: .88rem; }
+.peng-simpan > span svg { width: 18px; height: 18px; flex: none; }
+@media (max-width: 1100px) { .peng-kisi { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .peng-simpan .tombol { width: 100%; justify-content: center; } }
+
 /* ---------- Penimpaan otomatis warna gelap → terang (dibangkitkan) ---------- */
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) a:hover { color: var(--krem); }
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) code { background: rgba(18, 53, 44, 0.075); }

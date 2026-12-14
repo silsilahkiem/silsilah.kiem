@@ -53,12 +53,12 @@
   function kutipanHero() {
     if (!KUTIPAN.length) return '';
     // Semua kutipan ditumpuk di tempat yang sama → tinggi kotak tetap (tidak membuat halaman bergeser)
-    return '<div class="wadah"><div class="kt27" id="ktHero">' +
+    return '<div class="kt27" id="ktHero">' +
       '<span class="kt27-titik" aria-hidden="true"></span>' +
       '<div class="kt27-isi" id="ktIsi" aria-live="off">' + KUTIPAN.map((k, i) => isiKutipan(i)).join('') + '</div>' +
       '<div class="kt27-kanan"><span class="kt27-label" id="ktLabel">' + esc(KUTIPAN[kutipanKe][0]) + '</span>' +
       '<button class="kt27-tombol" type="button" id="ktGanti" aria-label="Tampilkan kutipan berikutnya" title="Kutipan berikutnya">' + IKON.putar + '</button></div>' +
-    '</div></div>';
+    '</div>';
   }
   function pasangKutipan() {
     clearInterval(kutipanTimer);
@@ -103,11 +103,12 @@
         '<h1><span class="hero27-merek">' + esc(peng.nama_situs || 'KIEM') + '</span><span class="hero27-sub">' + esc(peng.subjudul || 'Silsilah Keluarga Besar') + '</span></h1>' +
         (peng.sambutan ? '<p class="hero27-sambutan">' + esc(peng.sambutan) + '</p>' : '') +
         '<div class="deret-tombol hero27-cta">' + ajakan + '</div>' +
+        kutipanHero() +
       '</div>' +
       '<figure class="hero27-foto"><span class="hero27-foto-cahaya" aria-hidden="true"></span>' +
         '<img src="assets/warisan-keluarga.webp" width="720" height="956" fetchpriority="high" alt="Foto lama Alm. Kiem Tek Heng dan Almh. Tjia Siu Eng Nio dengan tulisan Warisan Keluarga, Generasi ke Generasi">' +
       '</figure>' +
-    '</div>' + kutipanHero() + '</section>';
+    '</div></section>';
 
     if (tertutup) {
       main.innerHTML = h + '<section class="bagian"><div class="wadah"><div class="kartu ajakan27">' + IKON.kunci + '<div><h2>Silsilah khusus keluarga</h2><p>Pohon silsilah, direktori, dan arsip hanya dapat dilihat oleh keluarga yang sudah masuk dengan nomor HP.</p></div><div class="deret-tombol"><a class="tombol" href="#/masuk">Masuk</a><a class="tombol garis" href="#/daftar">Daftar</a></div></div></div></section>';
