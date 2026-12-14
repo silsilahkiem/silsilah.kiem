@@ -88,6 +88,22 @@ Admin membuka panel lewat tombol **Panel Admin** di kanan atas situs (atau langs
 - Menu bisa **diciutkan** jadi ikon. Di tablet otomatis berupa ikon, di ponsel menjadi laci yang dibuka dengan tombol ☰.
 - Halaman admin hanya bisa dibuka akun berperan **admin**. Tamu diarahkan ke halaman Masuk, anggota biasa melihat pesan *Akses ditolak*. Server tetap memeriksa ulang setiap perintah.
 
+## D1e. Wewenang rumpun keluarga (v2.6)
+
+Anggota keluarga bisa **langsung menambah, memperbaiki, atau menghapus** data di *rumpun keluarganya sendiri* tanpa menunggu admin. Perubahan untuk cabang keluarga lain tetap menjadi **usulan** yang harus disetujui admin.
+
+**Cara rumpun dihitung (bawaan: 3 generasi).** Dari orang yang terhubung ke akun, naik 2 generasi ke kakek/nenek. Rumpunnya adalah kakek/nenek itu beserta pasangannya, lalu **seluruh keturunannya** beserta pasangan mereka. Contoh: Ifrah Hamim → rumpunnya Kiem Lian Nio (+ Izuma Takezo, Hj. Ibrahim Lamani), Kiem Lan Dio & Alwi, saudara kandung Ifrah, sepupu, dan semua keturunan Kiem Lian Nio. Akun milik menantu memakai rumpun pasangannya.
+
+**Selalu lewat persetujuan admin:**
+- leluhur pangkal dan cabang keluarga lain (rumpun tidak pernah lebih luas dari satu cabang utama);
+- menghapus data diri sendiri, menghapus orang yang punya akun, atau menghapus leluhur rumpun;
+- mengubah orang tua leluhur rumpun, atau memindahkan anggota keluar dari rumpun;
+- perbaikan arsip sejarah.
+
+Orang yang masih punya anak di silsilah tetap tidak bisa dihapus oleh siapa pun sebelum anaknya dipindahkan atau dihapus.
+
+**Mengatur:** Panel Admin → Sistem → **Hak Akses → Wewenang rumpun keluarga**: *Tidak aktif*, *2 generasi* (mulai dari orang tua), *3 generasi* (disarankan), atau *4 generasi* (mulai dari buyut). Setiap perubahan langsung tetap tercatat di **Riwayat Persetujuan** (status Disetujui, diproses oleh "nama (rumpun keluarga)") dan di **Log Aktivitas**. Tidak ada kolom baru di spreadsheet; pengaturannya tersimpan sebagai baris `wewenang_anggota` di sheet Pengaturan.
+
 ## D1d. Keamanan masuk & verifikasi WhatsApp (v2.5)
 
 **Berlaku otomatis setelah Kode.gs v2.5.0 dipasang:**
@@ -115,7 +131,7 @@ Token disimpan di **Script Properties** (kunci `FONNTE_TOKEN`), tidak di Spreads
 - Jenis usulan: **Tambah anggota**, **Perbaiki data**, **Usulan hubungan keluarga** (ayah/ibu/pasangan), **Perbaikan informasi sejarah** (isi Arsip), dan **Hapus data ganda**.
 - Status: **Menunggu**, **Perlu perbaikan**, **Disetujui**, **Ditolak**. Admin dapat menekan **Minta perbaikan** dengan catatan. Pengusul melihat catatan itu di daftar *Usulan saya*, lalu menekan **Perbaiki usulan** dan mengirim ulang.
 - Server menolak hubungan yang mustahil: ayah tercatat perempuan, ibu tercatat laki-laki, orang tua yang ternyata keturunannya sendiri, atau pasangan yang merupakan orang tua/keturunannya. Pemeriksaan ini juga berlaku untuk admin.
-- Fitur ini membutuhkan **Kode.gs v2.5.0** (v2.4.1 menambah captcha pendaftaran, v2.5.0 menambah keamanan masuk & OTP). Tidak ada kolom baru di spreadsheet.
+- Fitur ini membutuhkan **Kode.gs v2.6.0** (v2.4.1 captcha pendaftaran, v2.5.0 keamanan masuk & OTP, v2.6.0 wewenang rumpun keluarga). Tidak ada kolom baru di spreadsheet.
 
 ## D2. Galeri, Milad, Agenda & Makam (Beranda)
 

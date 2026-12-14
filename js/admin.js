@@ -519,6 +519,8 @@
   // ================= Halaman: Hak Akses =================
   function hakAkses(w) {
     const pub = K.S.peng.pohon_publik !== 'tidak';
+    const ww = ['2', '3', '4'].indexOf(String(K.S.peng.wewenang_anggota || '3')) > -1 ? String(K.S.peng.wewenang_anggota || '3') : 'tidak';
+    const wwTeks = ww === 'tidak' ? '<span class="lencana emas">Perlu persetujuan</span>' : '<span class="lencana hijau">Langsung di rumpunnya</span><small class="adm-sel-ket">di luar rumpun: perlu persetujuan</small>';
     const Y = '<span class="adm-ya" aria-label="Boleh">' + IK.centang + '</span>', N = '<span class="adm-tidak" aria-label="Tidak">—</span>';
     const baris = [
       ['Melihat pohon & nama anggota', pub ? Y : '<span class="lencana abu">Dimatikan</span>', Y, Y],
@@ -526,7 +528,8 @@
       ['Galeri, agenda, kabar, arsip berlabel publik', Y, Y, Y],
       ['Konten berlabel "Khusus keluarga"', N, Y, Y],
       ['Konfirmasi kehadiran agenda', N, Y, Y],
-      ['Mengusulkan tambah / perbaiki / hapus data', N, '<span class="lencana emas">Perlu persetujuan</span>', '<span class="lencana hijau">Langsung</span>'],
+      ['Tambah / perbaiki / hapus data anggota', N, wwTeks, '<span class="lencana hijau">Langsung</span>'],
+      ['Perbaikan arsip sejarah', N, '<span class="lencana emas">Perlu persetujuan</span>', '<span class="lencana hijau">Langsung</span>'],
       ['Menyetujui atau menolak usulan', N, N, Y],
       ['Mengelola anggota, akun, dan konten', N, N, Y],
       ['Mengubah pengaturan situs', N, N, Y],
@@ -535,6 +538,18 @@
     w.innerHTML = '<section class="kartu adm-panel adm-tanpa-hal"><div class="adm-panel-kepala"><h2>' + IK.perisai + 'Matriks hak akses</h2></div>' +
       '<div class="tabel-wadah"><table class="tabel adm-matriks"><thead><tr><th>Kemampuan</th><th>Tamu</th><th>Anggota keluarga</th><th>Admin</th></tr></thead><tbody>' +
       baris.map((b) => '<tr><td>' + esc(b[0]) + '</td><td>' + b[1] + '</td><td>' + b[2] + '</td><td>' + b[3] + '</td></tr>').join('') + '</tbody></table></div></section>' +
+      '<section class="kartu adm-panel adm-rumpun"><div class="adm-panel-kepala"><h2>' + IK.cabang + 'Wewenang rumpun keluarga</h2></div>' +
+        '<p class="adm-redup">Anggota boleh langsung menambah, memperbaiki, atau menghapus data di <b>rumpun keluarganya sendiri</b> tanpa menunggu admin. Rumpun dihitung dari leluhur beberapa generasi di atasnya, lalu seluruh keturunan leluhur itu beserta pasangan mereka. Perubahan di luar rumpun tetap menjadi usulan yang perlu Anda setujui.</p>' +
+        '<div class="pilihan-radio adm-ww" id="hWw">' + [
+          ['tidak', 'Tidak aktif', 'Semua perubahan anggota menunggu persetujuan admin.'],
+          ['2', '2 generasi', 'Mulai dari orang tua: orang tua, saudara kandung, keponakan, dan keturunannya.'],
+          ['3', '3 generasi (disarankan)', 'Mulai dari kakek/nenek: paman/bibi, sepupu, dan seluruh keturunannya.'],
+          ['4', '4 generasi', 'Mulai dari buyut: rumpun lebih luas, termasuk sepupu dua kali.']
+        ].map((x) => '<label><input type="radio" name="hWw" value="' + x[0] + '"' + (ww === x[0] ? ' checked' : '') + '><span><b>' + x[1] + '</b><small>' + x[2] + '</small></span></label>').join('') + '</div>' +
+        '<ul class="adm-poin adm-ww-aturan"><li><b>Contoh 3 generasi:</b> Ifrah Hamim boleh langsung mengubah data neneknya (Kiem Lian Nio) beserta suami-suaminya, ibunya, saudara, sepupu, dan seluruh keturunan Kiem Lian Nio. Data cabang lain menjadi usulan.</li>' +
+          '<li><b>Selalu lewat admin:</b> leluhur pangkal, cabang keluarga lain, menghapus data diri sendiri atau orang yang punya akun, mengubah orang tua leluhur rumpun, memindahkan anggota keluar rumpun, dan perbaikan arsip sejarah.</li>' +
+          '<li><b>Rumpun tidak pernah lebih luas dari satu cabang utama</b> (anak leluhur pangkal). Setiap perubahan langsung tetap tercatat di <a href="#/admin/riwayat">Riwayat Persetujuan</a> dan <a href="#/admin/log">Log Aktivitas</a>.</li></ul>' +
+        '<div style="margin-top:14px"><button class="tombol" id="hWwSimpan">Simpan wewenang</button></div></section>' +
       '<div class="adm-kisi-2">' +
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.mata + 'Akses tamu ke pohon</h2></div><p class="adm-redup">Tamu adalah pengunjung yang belum masuk dengan nomor HP.</p>' +
         '<div class="pilihan-radio" id="hPub"><label><input type="radio" name="hPub" value="ya"' + (pub ? ' checked' : '') + '> Tamu boleh melihat (nama saja)</label><label><input type="radio" name="hPub" value="tidak"' + (pub ? '' : ' checked') + '> Hanya keluarga yang masuk</label></div>' +
@@ -590,6 +605,13 @@
       if (!res.success) return notif(res.message, true);
       tampilStatus(res.data); notif('Token dihapus.');
     };
+    $('#hWwSimpan').onclick = (e) => sibuk(e.currentTarget, async () => {
+      const v = ($('input[name=hWw]:checked') || {}).value || 'tidak';
+      const res = await API.panggil('pengaturan.simpan', { wewenang_anggota: v });
+      if (!res.success) return notif(res.message, true);
+      notif(v === 'tidak' ? 'Wewenang rumpun dimatikan. Semua perubahan anggota menunggu persetujuan.' : 'Wewenang rumpun disimpan: ' + v + ' generasi.');
+      await K.muatData(true); K.render();
+    });
     $('#hSimpan').onclick = (e) => sibuk(e.currentTarget, async () => {
       const v = ($('input[name=hPub]:checked') || {}).value;
       const r = await API.panggil('pengaturan.simpan', { pohon_publik: v });

@@ -819,3 +819,20 @@ a.kartu:hover, button.kartu:hover { box-shadow: var(--bayang-naik); }
 .gk-rinci { color: var(--redup); }
 .gk-balik { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; color: var(--krem); font-size: .95rem; }
 .gk-balik svg { width: 17px; height: 17px; flex: none; margin-top: 3px; color: var(--emas-muda); }
+
+/* v2.6.0: wewenang rumpun keluarga di halaman Usulan */
+.us-rumpun { display: flex; align-items: flex-start; gap: 14px; margin: 0 0 18px; padding: 16px 18px; border-radius: var(--r); background: rgba(111, 211, 184, .08); border: 1px solid rgba(111, 211, 184, .28); }
+.us-rumpun > svg { width: 24px; height: 24px; flex: none; color: #6FD3B8; margin-top: 2px; }
+.us-rumpun > div { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.us-rumpun b { color: var(--krem); }
+.us-rumpun span { color: var(--redup); font-size: .9rem; line-height: 1.55; }
+.us-rumpun .tombol { flex: none; align-self: center; }
+.us-rumpun.mati { background: rgba(217, 184, 76, .07); border-color: rgba(235, 210, 126, .22); }
+.us-rumpun.mati > svg { color: var(--emas-muda); }
+.us-jalur { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 16px; padding: 12px 14px; border-radius: var(--r-kecil); font-size: .92rem; line-height: 1.55; }
+.us-jalur svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.us-jalur.langsung { background: rgba(111, 211, 184, .1); border: 1px solid rgba(111, 211, 184, .3); color: var(--krem); }
+.us-jalur.langsung svg { color: #6FD3B8; }
+.us-jalur.admin { background: rgba(217, 184, 76, .08); border: 1px solid rgba(235, 210, 126, .25); color: var(--krem); }
+.us-jalur.admin svg { color: var(--emas-muda); }
+@media (max-width: 640px) { .us-rumpun { flex-wrap: wrap; } .us-rumpun .tombol { width: 100%; justify-content: center; } }

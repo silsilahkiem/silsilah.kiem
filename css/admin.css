@@ -492,6 +492,17 @@ body.mode-admin :is(.adm-utama, .modal, .profil-panel) .aksi-ikon.aksi-hapus:hov
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) .aksi-ikon:focus-visible { outline-color: #0D493A; }
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) th.sel-aksi { color: #5E6E67; }
 
+/* ---------- v2.6.0: wewenang rumpun keluarga ---------- */
+.adm-rumpun { margin-bottom: 18px; }
+.adm-ww { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.adm-ww label { align-items: flex-start !important; }
+.adm-ww label > span { display: flex; flex-direction: column; gap: 3px; }
+.adm-ww small { color: var(--redup); font-size: .8rem; font-weight: 400; line-height: 1.45; }
+.adm-ww-aturan { margin-top: 14px; }
+.adm-sel-ket { display: block; margin-top: 4px; color: var(--redup); font-size: .75rem; }
+@media (max-width: 1100px) { .adm-ww { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .adm-ww { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- Penimpaan otomatis warna gelap → terang (dibangkitkan) ---------- */
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) a:hover { color: var(--krem); }
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) code { background: rgba(18, 53, 44, 0.075); }

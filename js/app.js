@@ -69,6 +69,7 @@
     S.kabar = d.kabar || [];
     S.jumlahGaleriKeluarga = d.jumlahGaleriKeluarga || 0;
     S.perluLogin = !!d.perluLogin;
+    S.rumpun = d.rumpun && d.rumpun.aktif ? { puncak: d.rumpun.puncak_id, generasi: d.rumpun.generasi, ids: new Set(d.rumpun.ids || []) } : null;
     Sil.bangun(d.anggota || [], S.peng.leluhur_id);
     if (d.me) Sesi.perbarui(d.me);
     S.siap = true; S.gagal = '';
@@ -86,7 +87,7 @@
 
   let jejakData = '';
   /** Muat data dari server. paksaGambar=true → selalu gambar ulang halaman. */
-  async function muatData(diam, paksaGambar) {
+  async function muatData(diam, paksaGambar, tahanRender) {
     if (!S.siap) {
       const c = API.cacheData.ambil();
       if (c && !!c.me === !!Sesi.token) { terapkanData(c); jejakData = JSON.stringify(c); render(); }
@@ -95,7 +96,7 @@
     if (!r.success) { if (!diam) notif(r.message, true); if (!S.siap) { S.siap = true; S.gagal = r.message; render(); } return false; }
     const baru = JSON.stringify(r.data);
     API.cacheData.taruh(r.data);
-    if (baru !== jejakData || paksaGambar) { jejakData = baru; terapkanData(r.data); render(); }
+    if (baru !== jejakData || paksaGambar) { jejakData = baru; terapkanData(r.data); if (!tahanRender) render(); }
     if (Sesi.admin) hitungLencanaAdmin();
     return true;
   }
@@ -259,7 +260,7 @@
       '<div class="deret-tombol">' +
       (p.gen ? '<a class="tombol kecil" href="#/pohon?id=' + encodeURIComponent(p.id) + '" data-tutup>Lihat di pohon</a>' : '') +
       '<a class="tombol garis kecil" href="#/garis?id=' + encodeURIComponent(p.id) + '" data-tutup>Garis & hubungan</a>' +
-      (login ? '<a class="tombol garis kecil" href="#/usulan?jenis=' + (Sesi.admin ? 'ubah' : 'ubah') + '&id=' + encodeURIComponent(p.id) + '" data-tutup>' + (Sesi.admin ? 'Ubah data' : 'Usulkan perbaikan') + '</a>' : '') +
+      (login ? '<a class="tombol garis kecil" href="#/usulan?jenis=' + (Sesi.admin ? 'ubah' : 'ubah') + '&id=' + encodeURIComponent(p.id) + '" data-tutup>' + (Sesi.admin || dalamRumpun(p.id) ? 'Perbaiki data' : 'Usulkan perbaikan') + '</a>' : '') +
       (login ? '<a class="tombol garis kecil" href="#/usulan?jenis=tambah&ortu=' + encodeURIComponent(p.id) + '" data-tutup>+ Tambah anak</a>' : '') +
       '</div></div>';
     pr.hidden = false; document.body.style.overflow = 'hidden';
@@ -709,7 +710,8 @@
   };
 
   // ============ Ekspor untuk kelola.js ============
-  window.KIEM = { waLink, S, esc, $, $$, tanggal, avatar, notif, modal, tutupModal, konfirmasi, sibuk, pemilih, bukaProfil, tutupProfil, muatData, render, rute, HALAMAN, IKON, hitungLencanaAdmin, jejakSingkat, pasangMata };
+  const dalamRumpun = (id) => !!(S.rumpun && id && S.rumpun.ids.has(id));
+  window.KIEM = { waLink, S, dalamRumpun, esc, $, $$, tanggal, avatar, notif, modal, tutupModal, konfirmasi, sibuk, pemilih, bukaProfil, tutupProfil, muatData, render, rute, HALAMAN, IKON, hitungLencanaAdmin, jejakSingkat, pasangMata };
 
   function pasangVersi() {
     const v = window.KIEM_VERSI || {};

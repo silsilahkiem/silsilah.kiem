@@ -36,7 +36,8 @@
 
     main.innerHTML = '<section class="bagian bagian27"><div class="wadah">' +
       '<div class="judul27 judul27-halaman"><div><span class="label-kecil">' + IKON.usul + (admin ? 'Ubah data' : 'Usulan data') + '</span><h1>' + (admin ? 'Tambah & Perbaiki Data' : 'Usulkan Data Keluarga') + '</h1>' +
-      '<p>' + (admin ? 'Sebagai admin, perubahan Anda langsung diterapkan setelah melewati pemeriksaan yang sama dengan usulan anggota.' : 'Bantu lengkapi silsilah. Setiap usulan diperiksa admin keluarga sebelum ditampilkan, dan Anda bisa memantau statusnya di sini.') + '</p></div></div>' +
+      '<p>' + (admin ? 'Sebagai admin, perubahan Anda langsung diterapkan setelah melewati pemeriksaan yang sama dengan usulan anggota.' : 'Bantu lengkapi silsilah. Perubahan di rumpun keluarga Anda langsung tersimpan; di luar rumpun, usulan diperiksa admin keluarga terlebih dahulu.') + '</p></div></div>' +
+      (!admin ? bannerRumpun() : '') +
       '<div class="us-kisi"><div class="us-utama">' +
         '<ol class="us-langkah" aria-label="Langkah pengajuan">' + ['Pilih jenis', 'Isi data', 'Tinjau & kirim'].map((t, i) => '<li data-langkah="' + (i + 1) + '"><span>' + (i + 1) + '</span>' + t + '</li>').join('') + '</ol>' +
         '<div id="usPanel"></div>' +
@@ -44,6 +45,31 @@
       '<aside class="us-samping"><div class="kartu us-saya"><div class="us-saya-kepala"><h2>' + IKON.riwayat + 'Usulan saya</h2></div><div class="us-tab" id="usTab" role="tablist"></div><div id="usDaftar"><div class="kerangka" style="height:90px"></div></div></div></aside>' +
       '</div></div></section>';
     const panel = $('#usPanel', main);
+
+    // ---------- Wewenang rumpun keluarga ----------
+    function bannerRumpun() {
+      const R = S.rumpun;
+      if (!R) return '<div class="us-rumpun mati">' + IKON.info + '<div><b>Semua perubahan diperiksa admin.</b><span>Akun Anda belum terhubung ke nama di silsilah, atau wewenang rumpun sedang tidak aktif.</span></div></div>';
+      const p = Sil.get(R.puncak);
+      return '<div class="us-rumpun">' + IKON.cabang + '<div><b>Rumpun keluarga Anda: keturunan ' + esc(p ? Sil.sebutan(p) : '—') + '</b>' +
+        '<span>' + R.ids.size + ' orang (termasuk pasangan) bisa langsung Anda tambah, perbaiki, atau hapus tanpa menunggu admin. Perubahan untuk keluarga di luar rumpun ini tetap dikirim sebagai usulan.</span></div>' +
+        (p ? '<a class="tombol hantu kecil" href="#/pohon?id=' + encodeURIComponent(p.id) + '">' + IKON.pohon + 'Lihat di pohon</a>' : '') + '</div>';
+    }
+    /** Perkiraan di peramban; keputusan akhir tetap di server. */
+    function perkiraanLangsung() {
+      if (admin) return true;
+      const R = S.rumpun; if (!R || st.jenis === 'sejarah') return false;
+      const di = (id) => R.ids.has(id), d = st.data || {}, lama = st.jenis === 'tambah' ? null : Sil.get(st.target);
+      const idl = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
+      if (st.jenis !== 'tambah' && (!lama || !di(st.target))) return false;
+      const berubah = (k) => d[k] !== undefined && (!lama || String(d[k] || '') !== String(lama[k] || ''));
+      if (['ayah_id', 'ibu_id'].some((k) => berubah(k) && d[k] && !di(d[k]))) return false;
+      if (berubah('pasangan_id')) { const sb = lama ? (lama.pasangan || []) : []; if (idl(d.pasangan_id).some((q) => sb.indexOf(q) === -1 && !di(q))) return false; }
+      if (st.jenis === 'tambah') return [d.ayah_id, d.ibu_id].concat(idl(d.pasangan_id)).filter(Boolean).some(di);
+      if (st.jenis === 'hapus') return st.target !== (Sesi.me || {}).anggota_id && st.target !== R.puncak;
+      if (st.target === R.puncak && (berubah('ayah_id') || berubah('ibu_id'))) return false;
+      return true;
+    }
 
     function tandaLangkah() {
       $$('.us-langkah li', main).forEach((li) => {
@@ -208,18 +234,21 @@
       const tabel = st.jenis === 'sejarah' ? L().tabelSejarah((S.arsip || []).find((x) => x.id === st.target), st.data)
         : st.jenis === 'hapus' ? '<div class="us-peringatan">' + IKON.hapus + '<div><b>Data ini diusulkan untuk dihapus.</b></div></div>'
         : L().tabelBeda(st.jenis === 'hubungan' ? 'ubah' : st.jenis, st.jenis === 'tambah' ? null : Sil.get(st.target), st.data);
-      panel.innerHTML = '<div class="kartu us-kartu"><div class="us-kartu-kepala"><span class="us-jenis-ik">' + IKON[j.ik] + '</span><div><small>Langkah 3 dari 3</small><h2 class="us-h">Tinjau ' + (admin ? 'perubahan' : 'usulan') + '</h2></div></div>' +
+      const langsung = !st.revisi && perkiraanLangsung();
+      panel.innerHTML = '<div class="kartu us-kartu"><div class="us-kartu-kepala"><span class="us-jenis-ik">' + IKON[j.ik] + '</span><div><small>Langkah 3 dari 3</small><h2 class="us-h">Tinjau ' + (admin || langsung ? 'perubahan' : 'usulan') + '</h2></div></div>' +
+        (!admin ? (langsung ? '<p class="us-jalur langsung">' + IKON.sukses + '<span><b>Langsung tersimpan.</b> Data ini masih di rumpun keluarga Anda, jadi tidak perlu menunggu persetujuan admin. Perubahan tetap tercatat di riwayat.</span></p>'
+          : '<p class="us-jalur admin">' + IKON.jam + '<span><b>Perlu persetujuan admin.</b> ' + (st.jenis === 'sejarah' ? 'Perbaikan arsip sejarah selalu diperiksa admin.' : 'Data ini berada di luar rumpun keluarga Anda, atau perubahannya menyentuh keluarga di luar rumpun.') + '</span></p>') : '') +
         '<div class="us-tinjau"><div class="us-tinjau-baris"><span>Jenis</span><b>' + j.t + '</b></div><div class="us-tinjau-baris"><span>Untuk</span><span class="us-target">' + ringkasTarget() + '</span></div></div>' +
         (tabel || '<p class="us-petunjuk">' + IKON.info + 'Tidak ada isian yang berubah; admin akan membaca keterangan Anda.</p>') +
         (st.keterangan ? '<div class="us-tinjau-ket"><span>Keterangan</span><p>“' + esc(st.keterangan) + '”</p></div>' : '') +
-        (admin ? '' : '<label class="centang us-setuju"><input type="checkbox" id="usBenar"><span>Saya menyatakan data ini benar sejauh yang saya ketahui. Admin keluarga akan memeriksanya sebelum ditampilkan.</span></label>') +
-        '<div class="us-navigasi"><button class="tombol garis" data-kembali>' + IKON.kiri + 'Ubah lagi</button><button class="tombol" data-kirim>' + IKON.sukses + (admin ? 'Simpan perubahan' : st.revisi ? 'Kirim perbaikan' : 'Kirim usulan') + '</button></div></div>';
+        (admin ? '' : '<label class="centang us-setuju"><input type="checkbox" id="usBenar"><span>' + (langsung ? 'Saya menyatakan data ini benar sejauh yang saya ketahui dan bertanggung jawab atas perubahan ini.' : 'Saya menyatakan data ini benar sejauh yang saya ketahui. Admin keluarga akan memeriksanya sebelum ditampilkan.') + '</span></label>') +
+        '<div class="us-navigasi"><button class="tombol garis" data-kembali>' + IKON.kiri + 'Ubah lagi</button><button class="tombol" data-kirim>' + IKON.sukses + (admin || langsung ? (st.jenis === 'hapus' ? 'Hapus data' : 'Simpan perubahan') : st.revisi ? 'Kirim perbaikan' : 'Kirim usulan') + '</button></div></div>';
       panel.querySelector('[data-kembali]').onclick = () => { st.langkah = 2; gambar(); };
       panel.querySelector('[data-kirim]').onclick = (e) => kirim(e.currentTarget);
     }
     async function kirim(tombol) {
       if (!admin && !$('#usBenar', panel).checked) { notif('Centang pernyataan kebenaran data terlebih dahulu.', true); return; }
-      if (admin && st.jenis === 'hapus') { const p = Sil.get(st.target); if (!(await konfirmasi('Hapus ' + (p ? p.nama : 'data') + '?', 'Data akan dihapus dari silsilah dan tidak bisa dikembalikan dari situs.', 'Hapus', true))) return; }
+      if ((admin || (!st.revisi && perkiraanLangsung())) && st.jenis === 'hapus') { const p = Sil.get(st.target); if (!(await konfirmasi('Hapus ' + (p ? p.nama : 'data') + '?', 'Data akan dihapus dari silsilah dan tidak bisa dikembalikan dari situs.', 'Hapus', true))) return; }
       await sibuk(tombol, async () => {
         const res = st.revisi
           ? await API.panggil('usulan.revisi', { id: st.revisi.id, target_id: st.target, data: st.data, keterangan: st.keterangan })
@@ -227,7 +256,7 @@
         if (!res.success) { notif(res.message, true); return; }
         notif(res.message);
         if (st.form && st.form.hapusDraf) st.form.hapusDraf();
-        if (res.data.langsung) await K.muatData(true);
+        if (res.data.langsung) await K.muatData(true, false, true);   // perbarui data tanpa menggambar ulang halaman ini
         selesai(res);
       });
     }
@@ -235,7 +264,7 @@
       const langsung = res.data && res.data.langsung;
       tandaLangkah();
       panel.innerHTML = '<div class="kartu us-sukses">' + IKON.sukses + '<h2>' + (langsung ? 'Perubahan tersimpan' : st.revisi ? 'Perbaikan terkirim' : 'Usulan terkirim') + '</h2><p>' +
-        (langsung ? 'Perubahan sudah diterapkan ke silsilah dan tercatat di log aktivitas.' : 'Terima kasih. Usulan Anda berstatus <b>Menunggu</b>. Anda bisa memantau statusnya di daftar “Usulan saya”.') + '</p>' +
+        (langsung ? 'Perubahan sudah diterapkan ke silsilah dan tercatat di riwayat.' : 'Terima kasih. Usulan Anda berstatus <b>Menunggu</b>. Anda bisa memantau statusnya di daftar “Usulan saya”.' + (res.data && res.data.alasan && S.rumpun ? '<br><small>' + esc(res.data.alasan) + '</small>' : '')) + '</p>' +
         '<div class="deret-tombol" style="justify-content:center"><button class="tombol" data-baru>' + IKON.plus + (admin ? 'Ubah data lain' : 'Usulkan lagi') + '</button>' +
         (langsung && res.data.hasil_id && st.jenis !== 'hapus' && st.jenis !== 'sejarah' ? '<button class="tombol garis" data-lihat="' + esc(res.data.hasil_id) + '">' + IKON.pengguna2 + 'Lihat profil</button>' : '') + '</div></div>';
       panel.querySelector('[data-baru]').onclick = () => { reset(); gambar(); };

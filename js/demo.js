@@ -116,7 +116,7 @@
   const pengaturan = {
     nama_situs: 'KIEM', subjudul: 'Silsilah Keluarga Besar Kiem',
     sambutan: 'Selamat datang di rumah digital keluarga besar Kiem. Di sini kita mencatat, merawat, dan menyambung tali persaudaraan dari generasi ke generasi.',
-    leluhur_id: 'A0001', pohon_publik: 'ya', kontak_admin: '081200000001', otp_wa: 'tidak',
+    leluhur_id: 'A0001', pohon_publik: 'ya', kontak_admin: '081200000001', otp_wa: 'tidak', wewenang_anggota: '3',
     leluhur_asal: 'Tidore, Maluku Utara (contoh)', leluhur_tahun: '± 1895 – 1968', leluhur_foto: '',
     leluhur_kisah: 'Tulisan ini adalah contoh. Kiem dikenal keluarga sebagai sosok yang tekun, ramah kepada tetangga, dan gemar merantau. Bersama istrinya, Siti Aminah, beliau membangun rumah keluarga yang kelak menjadi tempat berkumpul anak cucu setiap Lebaran. Anak-anaknya kemudian merantau ke berbagai kota, namun selalu pulang untuk ziarah dan halalbihalal bersama.\n\nAdmin dapat mengganti kisah ini dari menu Kelola → Pengaturan → Profil leluhur: ceritakan asal-usul, perjalanan hidup, dan nilai-nilai yang beliau wariskan kepada keturunannya.',
     makam_judul: 'Makam Leluhur Keluarga Kiem',
@@ -186,6 +186,51 @@
   const me = (a) => Object.assign({ no_hp: a.no_hp, nama: a.nama, peran: a.peran, anggota_id: a.anggota_id || '' }, a.lemah ? { wajib_ganti_pin: true } : {});
   // ---- Keamanan (cermin Kode.gs v2.5) ----
   const KEAM = { gagal: {}, gagalGlobal: 0, token: '', otp: {}, kirimJam: 0 };
+  // ---- Wewenang rumpun keluarga (cermin Kode.gs v2.6) ----
+  const idList = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
+  function rumpunAkun(akunX) {
+    if (!akunX || akunX.peran === 'admin' || !akunX.anggota_id) return null;
+    const gen = Number(pengaturan.wewenang_anggota); if ([2, 3, 4].indexOf(gen) === -1) return null;
+    const byId = {}, anak = {}; anggota.forEach((a) => { byId[a.id] = a; });
+    anggota.forEach((a) => [a.ayah_id, a.ibu_id].forEach((o) => { if (o && byId[o]) (anak[o] = anak[o] || []).push(a.id); }));
+    const akar = byId[pengaturan.leluhur_id]; if (!akar) return null;
+    const ortu = {}, darah = { [akar.id]: true }, antre = [akar.id];
+    while (antre.length) { const n = antre.shift(); (anak[n] || []).forEach((c) => { if (!darah[c]) { darah[c] = true; ortu[c] = n; antre.push(c); } }); }
+    let basis = byId[akunX.anggota_id]; if (!basis) return null;
+    if (!darah[basis.id]) { const p = idList(basis.pasangan_id).find((q) => darah[q]) || (anggota.find((x) => darah[x.id] && idList(x.pasangan_id).indexOf(basis.id) > -1) || {}).id; if (!p) return null; basis = byId[p]; }
+    if (basis.id === akar.id) return null;
+    let puncak = basis.id;
+    for (let i = 0; i < gen - 1; i++) { const o = ortu[puncak]; if (!o || o === akar.id) break; puncak = o; }
+    const ids = {}, st = [puncak];
+    while (st.length) { const x = st.pop(); if (ids[x]) continue; ids[x] = true; (anak[x] || []).forEach((c) => st.push(c)); }
+    Object.keys(ids).forEach((x) => idList(byId[x].pasangan_id).forEach((q) => { if (byId[q] && q !== akar.id) ids[q] = true; }));
+    anggota.forEach((a) => { if (!ids[a.id] && a.id !== akar.id && idList(a.pasangan_id).some((q) => ids[q] && darah[q])) ids[a.id] = true; });
+    return { puncak, generasi: gen, ids };
+  }
+  function rumpunKeluar(akunX) { const r = rumpunAkun(akunX); return r ? { aktif: true, puncak_id: r.puncak, generasi: r.generasi, ids: Object.keys(r.ids) } : { aktif: false }; }
+  function wewenangLangsung(akunX, jenis, targetId, data) {
+    if (jenis === 'sejarah') return 'Perbaikan arsip sejarah selalu diperiksa admin.';
+    const r = rumpunAkun(akunX); if (!r) return 'Wewenang langsung tidak aktif untuk akun ini.';
+    const di = (id) => !!r.ids[id];
+    const lama = targetId ? anggota.find((a) => a.id === targetId) : null;
+    if (jenis !== 'tambah' && (!lama || !di(targetId))) return 'Anggota ini berada di luar rumpun keluarga Anda.';
+    const berubah = (k) => data[k] !== undefined && (!lama || String(data[k] || '') !== String(lama[k] || ''));
+    for (const k of ['ayah_id', 'ibu_id']) if (berubah(k) && data[k] && !di(data[k])) return 'Orang tua yang dipilih berada di luar rumpun keluarga Anda.';
+    if (berubah('pasangan_id')) { const sb = lama ? idList(lama.pasangan_id) : []; if (idList(data.pasangan_id).some((q) => sb.indexOf(q) === -1 && !di(q))) return 'Pasangan yang dipilih berada di luar rumpun keluarga Anda.'; }
+    if (jenis === 'tambah') return [data.ayah_id, data.ibu_id].concat(idList(data.pasangan_id)).filter(Boolean).some(di) ? '' : 'Anggota baru tidak terhubung ke rumpun keluarga Anda.';
+    if (jenis === 'hapus') {
+      if (targetId === akunX.anggota_id) return 'Menghapus data diri sendiri perlu diperiksa admin.';
+      if (targetId === r.puncak) return 'Leluhur rumpun hanya bisa dihapus oleh admin.';
+      if (akun.some((a) => a.anggota_id === targetId)) return 'Orang ini punya akun sendiri, jadi penghapusannya diperiksa admin.';
+      return '';
+    }
+    if (targetId !== r.puncak && (lama.ayah_id || lama.ibu_id) && (berubah('ayah_id') || berubah('ibu_id'))) {
+      const ay = data.ayah_id !== undefined ? data.ayah_id : lama.ayah_id, ib = data.ibu_id !== undefined ? data.ibu_id : lama.ibu_id;
+      if (!(ay && di(ay)) && !(ib && di(ib))) return 'Perubahan ini memindahkan anggota keluar dari rumpun keluarga Anda.';
+    }
+    if (targetId === r.puncak && (berubah('ayah_id') || berubah('ibu_id'))) return 'Orang tua leluhur rumpun hanya bisa diubah oleh admin.';
+    return '';
+  }
   function cekCaptcha(d) {
     const cap = captchaDemo[d.captcha_token]; delete captchaDemo[d.captcha_token];
     if (!cap) return 'Silakan jawab captcha terlebih dahulu.';
@@ -346,7 +391,7 @@
         galeri: kosong ? [] : salin(galeri.filter(terlihat).filter(boleh)).sort((p, q) => (+p.urutan || 999) - (+q.urutan || 999)),
         agenda: kosong ? [] : ag,
         jumlahGaleriKeluarga: login ? 0 : galeri.filter((x) => x.tampil !== 'tidak' && x.akses !== 'publik').length,
-        me: login ? me(ctx.akun) : null, perluLogin: kosong });
+        me: login ? me(ctx.akun) : null, perluLogin: kosong, rumpun: login && !admin ? rumpunKeluar(ctx.akun) : null });
     },
     'agenda.hadir': function (ctx, d) {
       const x = agenda.find((g) => g.id === d.agenda_id); if (!x) return gagal('Agenda tidak ditemukan.');
@@ -476,8 +521,15 @@
         usulan.push(u);
         return ok({ id: u.id, langsung: true, hasil_id: u.hasil_id }, 'Perubahan langsung diterapkan (Anda admin).');
       }
+      const alasan = wewenangLangsung(ctx.akun, jenis, t, data);
+      if (alasan === '') {
+        u.hasil_id = terapkanLengkap(jenis, t, data); u.status = 'disetujui'; u.diproses_oleh = ctx.akun.nama + ' (rumpun keluarga)'; u.diproses_tgl = sekarang();
+        u.catatan_admin = 'Diterapkan langsung — masih di dalam rumpun keluarga pengusul.';
+        usulan.push(u); catat(ctx.akun, 'USULAN_RUMPUN', jenis + ' ' + (u.hasil_id || t));
+        return ok({ id: u.id, langsung: true, hasil_id: u.hasil_id }, 'Perubahan langsung diterapkan karena masih di dalam rumpun keluarga Anda.');
+      }
       usulan.push(u);
-      return ok({ id: u.id, langsung: false }, 'Usulan terkirim dan menunggu persetujuan admin.');
+      return ok({ id: u.id, langsung: false, alasan: alasan }, 'Usulan terkirim dan menunggu persetujuan admin.');
     },
     'usulan.saya': (ctx) => ok({ usulan: salin(usulan.filter((u) => u.no_hp === ctx.akun.no_hp)).reverse() }),
     'foto.unggah': (ctx, d) => ok({ url: d.base64 }, 'Foto terunggah.'),
