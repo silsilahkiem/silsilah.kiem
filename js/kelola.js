@@ -351,7 +351,7 @@
     PROSES_USULAN: ['Proses usulan', 'emas'], USULAN_REVISI: ['Revisi usulan', ''], ANGGOTA_TAMBAH: ['Tambah anggota', 'hijau'], ANGGOTA_UBAH: ['Ubah anggota', 'emas'], ANGGOTA_HAPUS: ['Hapus anggota', 'merah'],
     AKUN_BUAT: ['Buat akun', 'hijau'], AKUN_UBAH: ['Ubah akun', 'emas'], AKUN_RESET_PIN: ['Reset PIN', 'merah'], ARSIP_TAMBAH: ['Tambah arsip', 'hijau'], ARSIP_HAPUS: ['Hapus arsip', 'merah'],
     GALERI_TAMBAH: ['Tambah foto', 'hijau'], GALERI_HAPUS: ['Hapus foto', 'merah'], AGENDA_TAMBAH: ['Tambah agenda', 'hijau'], AGENDA_HAPUS: ['Hapus agenda', 'merah'],
-    KABAR_TAMBAH: ['Terbitkan kabar', 'hijau'], KABAR_UBAH: ['Ubah kabar', 'emas'], KABAR_HAPUS: ['Hapus kabar', 'merah'], PENGATURAN: ['Ubah pengaturan', 'emas']
+    KABAR_TAMBAH: ['Terbitkan kabar', 'hijau'], KABAR_UBAH: ['Ubah kabar', 'emas'], KABAR_HAPUS: ['Hapus kabar', 'merah'], PENGATURAN: ['Ubah pengaturan', 'emas'], KEAMANAN: ['Ubah keamanan', 'merah'], OTP_KIRIM: ['Kirim kode OTP', 'abu']
   };
 
   // ================= Fungsi area kerja admin (dipakai Panel Administrasi) =================

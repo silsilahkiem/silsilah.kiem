@@ -169,6 +169,7 @@
     render();
   });
   window.addEventListener('kiem:sesi-habis', () => { notif('Sesi Anda berakhir. Silakan masuk kembali.', true); muatData(true); });
+  window.addEventListener('kiem:pin-lemah', () => { if (rute().nama !== 'akun') { notif('PIN admin harus minimal 8 angka. Ganti PIN Anda terlebih dahulu.', true); location.hash = '#/akun?ganti=pin'; } });
 
   // ============ Komponen pemilih orang ============
   /**
@@ -438,19 +439,20 @@
 
   // ============ Tombol lihat/sembunyikan PIN ============
   function pasangMata(root) {
-    $$('input.input-pin[type=password]', root).forEach((inp) => {
+    $$('input.input-pin[type=password], input.input-rahasia[type=password]', root).forEach((inp) => {
       if (inp.parentElement.classList.contains('pin-bungkus')) return;
       const w = document.createElement('span'); w.className = 'pin-bungkus';
       inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'mata-pin'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Tampilkan PIN'); b.title = 'Tampilkan PIN';
+      const label = inp.classList.contains('input-rahasia') ? 'token' : 'PIN';
+      b.type = 'button'; b.className = 'mata-pin'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', 'Tampilkan ' + label); b.title = 'Tampilkan ' + label;
       b.innerHTML = IKON.mata; w.appendChild(b);
       b.addEventListener('click', () => {
         const lihat = inp.type === 'password';
         inp.type = lihat ? 'text' : 'password';
         b.innerHTML = lihat ? IKON.mataTutup : IKON.mata;
         b.setAttribute('aria-pressed', String(lihat));
-        b.setAttribute('aria-label', lihat ? 'Sembunyikan PIN' : 'Tampilkan PIN'); b.title = b.getAttribute('aria-label');
+        b.setAttribute('aria-label', (lihat ? 'Sembunyikan ' : 'Tampilkan ') + label); b.title = b.getAttribute('aria-label');
         inp.focus({ preventScroll: true });
       });
     });
@@ -497,31 +499,104 @@
     return { data: () => ({ captcha_token: st.token, captcha_jawaban: inp.value.trim() }), muat, inp };
   }
 
+  function htmlCaptcha(pref, tersembunyi) {
+    return '<div class="isian" id="' + pref + 'Cap"' + (tersembunyi ? ' hidden' : '') + '><span id="' + pref + 'CapJudul">Verifikasi keamanan</span><div class="captcha27"><canvas width="200" height="60" role="img" aria-label="Soal verifikasi"></canvas>' +
+      '<button type="button" class="tombol garis captcha27-baru" data-captcha-baru aria-label="Ganti soal" title="Ganti soal">' + IKON.putar + '</button>' +
+      '<input class="input captcha27-jawab" name="captcha" inputmode="numeric" pattern="\\d{1,3}" maxlength="3" autocomplete="off" placeholder="Jawaban" aria-labelledby="' + pref + 'CapJudul" aria-describedby="' + pref + 'CapPesan"></div>' +
+      '<small id="' + pref + 'CapPesan" data-captcha-pesan aria-live="polite"></small></div>';
+  }
+  function cekJawabCaptcha(cap) {
+    if (!cap) return true;
+    if (/^\d{1,3}$/.test(cap.inp.value.trim())) return true;
+    notif('Tulis jawaban soal verifikasi dalam angka.', true); cap.inp.focus(); return false;
+  }
+
+  // ============ Langkah verifikasi WhatsApp (OTP) ============
+  // opsi: { tujuan, hp, token, ke, kirim(kode, token) → hasil API, selesai(hasil), kembali() }
+  function langkahOtp(wadah, opsi) {
+    const st = { token: opsi.token, jeda: 60, t: 0 };
+    wadah.innerHTML = '<form class="form" id="fOtp" novalidate><div class="otp-info">' + IKON.wa + '<p>Kode 6 angka sudah dikirim ke WhatsApp <b>' + esc(opsi.ke || '') + '</b>. Kode berlaku 5 menit. Jangan berikan kode ini kepada siapa pun, termasuk admin.</p></div>' +
+      '<label class="isian"><span>Kode verifikasi</span><input class="input input-otp" name="kode" inputmode="numeric" autocomplete="one-time-code" pattern="\\d{6}" maxlength="6" placeholder="••••••" required></label>' +
+      '<button class="tombol" type="submit">Verifikasi</button>' +
+      '<div class="otp-aksi"><button type="button" class="tombol hantu kecil" data-ulang disabled></button><button type="button" class="tombol hantu kecil" data-kembali>' + IKON.kiri + 'Ubah data</button></div></form>';
+    const f = $('#fOtp', wadah), ulang = $('[data-ulang]', wadah);
+    const hitung = () => {
+      clearInterval(st.t); st.jeda = 60; ulang.disabled = true;
+      const tik = () => { if (!document.body.contains(ulang)) return clearInterval(st.t); if (st.jeda <= 0) { clearInterval(st.t); ulang.disabled = false; ulang.textContent = 'Kirim ulang kode'; } else ulang.textContent = 'Kirim ulang (' + st.jeda-- + ')'; };
+      tik(); st.t = setInterval(tik, 1000);
+    };
+    hitung();
+    f.kode.focus();
+    ulang.onclick = () => sibuk(ulang, async () => {
+      const r = await API.panggil('otp.ulang', { hp: opsi.hp, tujuan: opsi.tujuan, otp_token: st.token });
+      notif(r.message, !r.success);
+      if (r.success) { st.token = r.data.otp_token; f.kode.value = ''; hitung(); } else ulang.disabled = false;
+    });
+    $('[data-kembali]', wadah).onclick = () => { clearInterval(st.t); opsi.kembali(); };
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const kode = f.kode.value.replace(/\D/g, '');
+      if (kode.length !== 6) { notif('Kode verifikasi terdiri dari 6 angka.', true); f.kode.focus(); return; }
+      await sibuk(f.querySelector('button[type=submit]'), async () => {
+        const r = await opsi.kirim(kode, st.token);
+        if (!r.success) { notif(r.message, true); f.kode.select(); return; }
+        clearInterval(st.t); await opsi.selesai(r);
+      });
+    });
+  }
+
   // ============ Halaman: Masuk / Daftar / Akun ============
   HALAMAN.masuk = function (main, r, wajib) {
     if (Sesi.token && !wajib) { location.hash = '#/akun'; return; }
     main.innerHTML = '<div class="halaman-masuk"><div class="kartu kartu-masuk"><div class="kepala-kartu"><img src="assets/logo.png" alt=""><h2>Masuk</h2><p>' +
-      (wajib ? 'Silsilah ini hanya untuk keluarga. Masuk dengan nomor HP yang sudah terdaftar.' : 'Gunakan nomor HP yang terdaftar dan PIN 6 angka Anda.') + '</p></div>' +
+      (wajib ? 'Silsilah ini hanya untuk keluarga. Masuk dengan nomor HP yang sudah terdaftar.' : 'Gunakan nomor HP yang terdaftar dan PIN Anda (6–12 angka).') + '</p></div>' +
       '<form class="form" id="fMasuk"><label class="isian"><span>Nomor HP</span><input class="input" name="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xx xxxx xxxx" required></label>' +
-      '<label class="isian"><span>PIN</span><input class="input input-pin" name="pin" type="password" inputmode="numeric" pattern="\\d{6}" maxlength="6" autocomplete="current-password" placeholder="••••••" required></label>' +
+      '<label class="isian"><span>PIN</span><input class="input input-pin" name="pin" type="password" inputmode="numeric" pattern="\\d{6,12}" minlength="6" maxlength="12" autocomplete="current-password" placeholder="••••••" required></label>' +
+      htmlCaptcha('m', true) +
       '<button class="tombol" type="submit">Masuk</button></form>' +
       '<p class="tautan-kecil">Belum punya akun? <a href="#/daftar">Daftar sebagai keluarga</a><br>Lupa PIN? Hubungi admin keluarga untuk dibuatkan PIN baru.</p>' +
       (API.DEMO ? '<div class="petunjuk-demo">Akun contoh:<br>' + DemoServer.akunContoh.map((a) => '<b>' + a.peran + '</b> — HP ' + a.hp + ', PIN ' + a.pin + ' <button type="button" class="tombol hantu kecil" data-isi="' + a.hp + '|' + a.pin + '">Isi</button>').join('<br>') + '</div>' : '') +
       '</div></div>';
     pasangMata(main);
     $$('[data-isi]', main).forEach((b) => b.onclick = () => { const [h, p] = b.dataset.isi.split('|'); $('#fMasuk').hp.value = h; $('#fMasuk').pin.value = p; });
+    let cap = null;
+    const tampilCaptcha = () => { if (cap) { cap.muat(); return; } const k = $('#mCap'); k.hidden = false; cap = pasangCaptcha(k); };
+    const selesai = async (res) => {
+      Sesi.masuk(res.data.token, res.data.me);
+      API.cacheData.hapus();
+      S.siap = false;
+      if (res.data.me && res.data.me.wajib_ganti_pin) {
+        notif('Aturan baru: PIN admin minimal 8 angka. Silakan ganti PIN Anda sekarang.', true);
+        location.hash = '#/akun?ganti=pin';
+      } else {
+        notif(res.message || 'Berhasil masuk.');
+        location.hash = r.q.ke ? decodeURIComponent(r.q.ke) : '#/';
+      }
+      await muatData();
+    };
     $('#fMasuk').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const f = e.target;
+      const f = e.target, hp = f.hp.value, pin = f.pin.value;
+      if (!/^\d{6,12}$/.test(pin)) { notif('PIN berupa 6–12 angka.', true); f.pin.focus(); return; }
+      if (!cekJawabCaptcha(cap)) return;
       await sibuk(f.querySelector('button[type=submit]'), async () => {
-        const res = await API.panggil('auth.masuk', { hp: f.hp.value, pin: f.pin.value });
-        if (!res.success) { notif(res.message, true); return; }
-        Sesi.masuk(res.data.token, res.data.me);
-        API.cacheData.hapus();
-        notif(res.message || 'Berhasil masuk.');
-        S.siap = false;
-        location.hash = r.q.ke ? decodeURIComponent(r.q.ke) : '#/';
-        await muatData();
+        const res = await API.panggil('auth.masuk', Object.assign({ hp: hp, pin: pin }, cap ? cap.data() : {}));
+        if (!res.success) {
+          notif(res.message, true);
+          if (res.perlu_captcha || res.kode === 'CAPTCHA') tampilCaptcha(); else if (cap) cap.muat();
+          return;
+        }
+        if (res.data.otp) {
+          notif(res.message);
+          const w = document.createElement('div'); f.replaceWith(w);
+          langkahOtp(w, {
+            tujuan: 'masuk', hp: hp, token: res.data.otp_token, ke: res.data.ke,
+            kirim: (kode, token) => API.panggil('auth.masuk', { hp: hp, pin: pin, otp_token: token, otp_kode: kode }),
+            selesai: selesai, kembali: () => HALAMAN.masuk(main, r, wajib)
+          });
+          return;
+        }
+        await selesai(res);
       });
     });
   };
@@ -531,52 +606,74 @@
     main.innerHTML = '<div class="halaman-masuk"><div class="kartu kartu-masuk" style="width:min(520px,100%)"><div class="kepala-kartu"><img src="assets/logo.png" alt=""><h2>Daftar sebagai keluarga</h2><p>Admin keluarga akan memeriksa pendaftaran Anda sebelum akun bisa dipakai.</p></div>' +
       '<form class="form" id="fDaftar"><label class="isian"><span>Nama lengkap</span><input class="input" name="nama" required maxlength="80"></label>' +
       '<label class="isian"><span>Nomor HP (WhatsApp)</span><input class="input" name="hp" type="tel" inputmode="tel" placeholder="08xx xxxx xxxx" required></label>' +
-      '<div class="form-2"><label class="isian"><span>Buat PIN (6 angka)</span><input class="input input-pin" name="pin" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" autocomplete="new-password" required></label>' +
-      '<label class="isian"><span>Ulangi PIN</span><input class="input input-pin" name="pin2" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" autocomplete="new-password" required></label></div>' +
+      '<div class="form-2"><label class="isian"><span>Buat PIN (6–12 angka)</span><input class="input input-pin" name="pin" type="password" inputmode="numeric" minlength="6" maxlength="12" pattern="\\d{6,12}" autocomplete="new-password" aria-describedby="dPinInfo" required></label>' +
+      '<label class="isian"><span>Ulangi PIN</span><input class="input input-pin" name="pin2" type="password" inputmode="numeric" minlength="6" maxlength="12" pattern="\\d{6,12}" autocomplete="new-password" required></label></div>' +
+      '<small class="info-pin" id="dPinInfo">' + IKON.perisai + 'Jangan pakai tanggal lahir, nomor HP, atau angka berurutan/berulang seperti 123456 atau 121212.</small>' +
       (Sil.daftar.length ? '<div class="isian"><span>Nama Anda di silsilah (jika sudah ada)</span><div id="dSaya"></div><small>Lewati bila nama Anda belum tercatat.</small></div>' : '') +
       '<label class="isian"><span>Hubungan Anda dengan keluarga Kiem</span><textarea class="input" name="ket" maxlength="300" placeholder="Contoh: anak kedua dari Bapak Hasan, cucu dari Ibu Aminah"></textarea></label>' +
       '<label class="centang"><input type="checkbox" name="setuju" required><span>Saya telah membaca <a href="#/privasi" target="_blank">Kebijakan Privasi</a> dan setuju data saya disimpan untuk keperluan silsilah keluarga.</span></label>' +
-      '<div class="isian"><span id="cJudul">Verifikasi keamanan</span><div class="captcha27" id="cKotak"><canvas width="200" height="60" role="img" aria-label="Soal verifikasi"></canvas>' +
-        '<button type="button" class="tombol garis captcha27-baru" data-captcha-baru aria-label="Ganti soal" title="Ganti soal">' + IKON.putar + '</button>' +
-        '<input class="input captcha27-jawab" name="captcha" inputmode="numeric" pattern="\\d{1,3}" maxlength="3" autocomplete="off" placeholder="Jawaban" aria-labelledby="cJudul" aria-describedby="cPesan" required></div>' +
-        '<small id="cPesan" data-captcha-pesan aria-live="polite"></small></div>' +
+      htmlCaptcha('d') +
       '<button class="tombol" type="submit">Kirim pendaftaran</button></form><p class="tautan-kecil">Sudah punya akun? <a href="#/masuk">Masuk</a></p></div></div>';
     const saya = Sil.daftar.length ? pemilih($('#dSaya'), { placeholder: 'Cari nama Anda…' }) : null;
     pasangMata(main);
-    const cap = pasangCaptcha($('#cKotak').parentNode);
+    const cap = pasangCaptcha($('#dCap'));
     $('#fDaftar').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target;
       if (f.pin.value !== f.pin2.value) { notif('PIN dan ulangan PIN tidak sama.', true); return; }
       await sibuk(f.querySelector('button[type=submit]'), async () => {
         if (!f.setuju.checked) { notif('Mohon setujui Kebijakan Privasi terlebih dahulu.', true); return; }
-        if (!/^\d{1,3}$/.test(cap.inp.value.trim())) { notif('Tulis jawaban soal verifikasi dalam angka.', true); cap.inp.focus(); return; }
-        const res = await API.panggil('auth.daftar', Object.assign({ nama: f.nama.value, hp: f.hp.value, pin: f.pin.value, anggota_id: saya ? saya.get() : '', keterangan: f.ket.value, setuju: f.setuju.checked }, cap.data()));
-        if (!res.success) { notif(res.message, true); cap.muat(); if (res.kode === 'CAPTCHA') cap.inp.focus(); return; }
+        if (!cekJawabCaptcha(cap)) return;
+        const data = { nama: f.nama.value, hp: f.hp.value, pin: f.pin.value, anggota_id: saya ? saya.get() : '', keterangan: f.ket.value, setuju: f.setuju.checked };
+        const res = await API.panggil('auth.daftar', Object.assign({}, data, cap.data()));
+        if (!res.success) { notif(res.message, true); cap.muat(); if (res.kode === 'CAPTCHA') cap.inp.focus(); else if (res.kode === 'PIN') f.pin.focus(); return; }
+        const berhasil = (hasil) => { main.innerHTML = '<div class="halaman-masuk"><div class="kartu kartu-masuk" style="text-align:center"><img src="assets/logo.png" alt="" style="width:84px;height:84px;margin:0 auto 12px"><h2>Pendaftaran terkirim</h2><p style="color:var(--redup)">' + esc(hasil.message) + '</p><a class="tombol" href="#/">Kembali ke Beranda</a></div></div>'; };
+        if (res.data.otp) {
+          notif(res.message);
+          const w = document.createElement('div'); f.replaceWith(w);
+          langkahOtp(w, {
+            tujuan: 'daftar', hp: data.hp, token: res.data.otp_token, ke: res.data.ke,
+            kirim: (kode, token) => API.panggil('auth.daftar', Object.assign({}, data, { otp_token: token, otp_kode: kode })),
+            selesai: async (hasil) => berhasil(hasil),
+            kembali: () => { w.replaceWith(f); cap.muat(); }
+          });
+          return;
+        }
         main.innerHTML = '<div class="halaman-masuk"><div class="kartu kartu-masuk" style="text-align:center"><img src="assets/logo.png" alt="" style="width:84px;height:84px;margin:0 auto 12px"><h2>Pendaftaran terkirim</h2><p style="color:var(--redup)">' + esc(res.message) + '</p><a class="tombol" href="#/">Kembali ke Beranda</a></div></div>';
       });
     });
   };
 
-  HALAMAN.akun = function (main) {
+  HALAMAN.akun = function (main, r) {
     if (!Sesi.me) { location.hash = '#/masuk'; return; }
     const me = Sesi.me, p = Sil.get(me.anggota_id);
+    const wajibGanti = !!me.wajib_ganti_pin, minPin = me.peran === 'admin' ? 8 : 6;
     main.innerHTML = '<section class="bagian"><div class="wadah" style="max-width:760px"><div class="judul-bagian"><div><span class="label-kecil">Akun saya</span><h2>' + esc(me.nama) + '</h2><p>' + esc(me.no_hp) + ' · ' + (me.peran === 'admin' ? 'Admin keluarga' : 'Anggota keluarga') + '</p></div><button class="tombol bahaya" id="bKeluar">' + IKON.keluar + 'Keluar</button></div>' +
       '<div class="daftar-tumpuk"><nav class="menu-akun" aria-label="Menu akun"><a href="#/usulan">' + IKON.usul + '<span>Usulan Data</span>' + IKON.panah + '</a>' +
       (me.peran === 'admin' ? '<a href="#/admin">' + IKON.kelola + '<span>Panel Administrasi</span>' + (S.lencanaAdmin ? '<span class="lencana emas" style="flex:none">' + S.lencanaAdmin + ' perlu ditinjau</span>' : '') + IKON.panah + '</a>' : '') + '</nav>' +
       '<div class="kartu"><h3>Data saya di silsilah</h3>' +
       (p ? '<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">' + avatar(p) + '<div><b>' + esc(Sil.sebutan(p)) + '</b><div style="color:var(--redup);font-size:.85rem">' + esc(Sil.keteranganSingkat(p)) + '</div></div></div><div class="deret-tombol"><button class="tombol kecil" data-profil="' + esc(p.id) + '">Lihat profil</button><a class="tombol garis kecil" href="#/usulan?jenis=ubah&id=' + encodeURIComponent(p.id) + '">Perbarui data saya</a><a class="tombol garis kecil" href="#/garis?id=' + encodeURIComponent(p.id) + '">Garis keturunan saya</a></div>'
         : '<p style="color:var(--redup)">Akun Anda belum dihubungkan ke nama di silsilah. Admin dapat menghubungkannya, atau usulkan data Anda lewat menu Usulan Data.</p><a class="tombol garis kecil" href="#/usulan?jenis=tambah">Usulkan data saya</a>') + '</div>' +
-      '<div class="kartu"><h3>Ganti PIN</h3><form class="form" id="fPin"><div class="form-2"><label class="isian"><span>PIN lama</span><input class="input input-pin" name="lama" type="password" inputmode="numeric" maxlength="6" required autocomplete="current-password"></label>' +
-      '<label class="isian"><span>PIN baru</span><input class="input input-pin" name="baru" type="password" inputmode="numeric" maxlength="6" pattern="\\d{6}" required autocomplete="new-password"></label></div><div><button class="tombol" type="submit">Simpan PIN baru</button></div></form></div></div></div></section>';
+      '<div class="kartu' + (wajibGanti ? ' kartu-wajib' : '') + '" id="kartuPin"><h3>Ganti PIN</h3>' +
+        (wajibGanti ? '<p class="peringatan-pin" role="alert">' + IKON.galat + '<span><b>PIN admin Anda harus diganti.</b> Aturan keamanan baru mewajibkan PIN admin minimal 8 angka. Panel Administrasi terbuka lagi setelah PIN diganti.</span></p>' : '') +
+        '<form class="form" id="fPin"><div class="form-2"><label class="isian"><span>PIN lama</span><input class="input input-pin" name="lama" type="password" inputmode="numeric" maxlength="12" required autocomplete="current-password"></label>' +
+      '<label class="isian"><span>PIN baru (' + minPin + '–12 angka)</span><input class="input input-pin" name="baru" type="password" inputmode="numeric" minlength="' + minPin + '" maxlength="12" pattern="\\d{' + minPin + ',12}" required autocomplete="new-password" aria-describedby="pinInfo"></label></div>' +
+      '<small class="info-pin" id="pinInfo">' + IKON.perisai + 'Jangan pakai tanggal lahir, nomor HP, atau angka berurutan/berulang. Setelah PIN diganti, perangkat lain yang memakai akun ini otomatis dikeluarkan.</small>' +
+      '<div><button class="tombol" type="submit">Simpan PIN baru</button></div></form></div></div></div></section>';
     const bp = $('[data-profil]', main); if (bp) bp.onclick = () => bukaProfil(bp.dataset.profil);
     $('#bKeluar').onclick = () => { Sesi.keluar(); S.siap = false; S.lencanaAdmin = 0; notif('Anda sudah keluar.'); location.hash = '#/'; muatData(); };
     pasangMata(main);
+    if (wajibGanti || (r && r.q && r.q.ganti === 'pin')) { const kp = $('#kartuPin'); kp.scrollIntoView({ block: 'center' }); setTimeout(() => { const fp = $('#fPin'); if (fp) fp.lama.focus({ preventScroll: true }); }, 300); }
     $('#fPin').addEventListener('submit', async (e) => {
       e.preventDefault(); const f = e.target;
       await sibuk(f.querySelector('button'), async () => {
+        if (!new RegExp('^\\d{' + minPin + ',12}$').test(f.baru.value)) { notif('PIN baru harus ' + minPin + '–12 angka.', true); f.baru.focus(); return; }
         const res = await API.panggil('auth.gantiPin', { pinLama: f.lama.value, pinBaru: f.baru.value });
-        notif(res.message, !res.success); if (res.success) f.reset();
+        notif(res.message, !res.success);
+        if (!res.success) return;
+        f.reset();
+        if (res.data && res.data.token) Sesi.masuk(res.data.token, res.data.me);
+        if (wajibGanti) { await muatData(true); location.hash = '#/admin'; }
       });
     });
   };
@@ -603,7 +700,8 @@
       bag('orang', 'Data anak-anak', '<p style="margin:0">Data anggota keluarga yang belum berusia 18 tahun dicatat atas sepengetahuan orang tua atau walinya. Kami menyarankan agar nomor HP dan alamat anak tidak diisi, dan foto anak hanya diunggah ke galeri khusus keluarga.</p>') +
       bag('kunci', 'Tempat penyimpanan & keamanan', '<ul><li>Data disimpan di Google Sheets dan Google Drive milik pengelola situs keluarga, dan tidak dijual atau dibagikan kepada pihak lain.</li>' +
         '<li>Foto yang diunggah disimpan di Google Drive dengan tautan khusus. Siapa pun yang memegang tautan itu dapat membukanya, jadi jangan unggah foto yang sangat pribadi.</li>' +
-        '<li>Masuk memakai nomor HP dan PIN 6 angka. Setelah 5 kali salah, nomor tersebut dikunci sementara. Sesi masuk berlaku 30 hari.</li></ul>') +
+        '<li>Masuk memakai nomor HP dan PIN (6–12 angka; admin minimal 8 angka). Setelah 2 kali salah muncul soal verifikasi, dan setelah 5 kali salah nomor tersebut dikunci sementara. Sesi masuk berlaku 30 hari (admin 7 hari).</li>' +
+        '<li>Bila admin mengaktifkan verifikasi WhatsApp, nomor HP Anda dikirim ke layanan pengirim pesan (Fonnte) hanya untuk mengirim kode verifikasi.</li></ul>') +
       bag('usul', 'Hak Anda', '<ul><li><b>Melihat dan memperbaiki</b> data Anda kapan saja lewat menu Usulan Data.</li>' +
         '<li><b>Meminta data pribadi dikosongkan</b> (misalnya nomor HP atau alamat) atau <b>meminta data Anda dihapus</b> dari silsilah.</li>' +
         '<li><b>Menarik persetujuan</b> dengan meminta akun Anda dinonaktifkan.</li></ul><p style="margin:10px 0 0">Untuk semua permintaan di atas, hubungi ' + wa + '.</p>') +
@@ -611,7 +709,7 @@
   };
 
   // ============ Ekspor untuk kelola.js ============
-  window.KIEM = { waLink, S, esc, $, $$, tanggal, avatar, notif, modal, tutupModal, konfirmasi, sibuk, pemilih, bukaProfil, tutupProfil, muatData, render, rute, HALAMAN, IKON, hitungLencanaAdmin, jejakSingkat };
+  window.KIEM = { waLink, S, esc, $, $$, tanggal, avatar, notif, modal, tutupModal, konfirmasi, sibuk, pemilih, bukaProfil, tutupProfil, muatData, render, rute, HALAMAN, IKON, hitungLencanaAdmin, jejakSingkat, pasangMata };
 
   function pasangVersi() {
     const v = window.KIEM_VERSI || {};

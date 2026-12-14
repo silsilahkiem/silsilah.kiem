@@ -703,3 +703,19 @@ button.kartu.arsip { font: inherit; cursor: pointer; width: 100%; }
   .captcha27 canvas { width: calc(100% - 62px); height: auto; aspect-ratio: 10 / 3; }
   .captcha27-jawab { flex-basis: 100%; min-height: 50px; }
 }
+
+/* ---------- v2.5.0: OTP, info PIN, peringatan ---------- */
+.pin-bungkus .input-rahasia { padding-left: 14px !important; text-align: left; letter-spacing: normal; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.info-pin { display: flex; gap: 8px; align-items: flex-start; color: var(--redup); font-size: .82rem; line-height: 1.5; margin-top: -4px; }
+.info-pin svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--emas-muda); }
+.otp-info { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--r-kecil); background: rgba(217, 184, 76, .08); border: 1px solid rgba(235, 210, 126, .22); }
+.otp-info svg { width: 24px; height: 24px; flex: none; color: #6FD3B8; }
+.otp-info p { margin: 0; font-size: .9rem; line-height: 1.55; color: var(--krem); }
+.input-otp { text-align: center; font-size: 1.6rem !important; font-weight: 700; letter-spacing: .5em; padding-left: .5em !important; }
+.otp-aksi { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.otp-aksi .tombol svg { width: 16px; height: 16px; }
+.peringatan-pin { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--r-kecil); background: rgba(192, 57, 43, .14); border: 1px solid rgba(240, 128, 112, .4); color: var(--krem); font-size: .9rem; line-height: 1.55; }
+.peringatan-pin svg { width: 20px; height: 20px; flex: none; color: #F08070; margin-top: 1px; }
+.kartu-wajib { border-color: rgba(240, 128, 112, .5) !important; box-shadow: 0 0 0 3px rgba(240, 128, 112, .12); }
+.pilihan-3 label { min-width: 150px; }
+.bahaya-teks { color: #E06A5A !important; }

@@ -39,6 +39,10 @@
         hasil = { success: false, message: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.', code: 'NET' };
       }
     }
+    if (!hasil.success && hasil.code === 'PIN_LEMAH' && Sesi.me) {
+      Sesi.perbarui(Object.assign({}, Sesi.me, { wajib_ganti_pin: true }));
+      window.dispatchEvent(new CustomEvent('kiem:pin-lemah'));
+    }
     if (!hasil.success && hasil.code === 'AUTH' && Sesi.token) {
       Sesi.keluar();
       window.dispatchEvent(new CustomEvent('kiem:sesi-habis'));

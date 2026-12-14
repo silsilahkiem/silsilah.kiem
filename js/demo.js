@@ -88,7 +88,7 @@
   anggotaOrang.no_hp = '081200000002';
 
   const akun = [
-    { no_hp: '081200000001', nama: adminOrang.nama + ' (Admin)', peran: 'admin', status: 'aktif', pin: '246810', anggota_id: adminOrang.id, keterangan: 'Admin contoh', dibuat: '2026-12-01 08:00', login_terakhir: '' },
+    { no_hp: '081200000001', nama: adminOrang.nama + ' (Admin)', peran: 'admin', status: 'aktif', pin: '47120985', anggota_id: adminOrang.id, keterangan: 'Admin contoh', dibuat: '2026-12-01 08:00', login_terakhir: '' },
     { no_hp: '081200000002', nama: anggotaOrang.nama, peran: 'anggota', status: 'aktif', pin: '135790', anggota_id: anggotaOrang.id, keterangan: '', dibuat: '2026-12-02 10:15', login_terakhir: '' },
     { no_hp: '081355551234', nama: 'Nadia Rahman', peran: 'anggota', status: 'menunggu', pin: '908172', anggota_id: '', keterangan: 'Cucu dari ' + anggota[2].nama + ', tinggal di Manado', dibuat: '2026-12-10 19:40', login_terakhir: '' }
   ];
@@ -116,7 +116,7 @@
   const pengaturan = {
     nama_situs: 'KIEM', subjudul: 'Silsilah Keluarga Besar Kiem',
     sambutan: 'Selamat datang di rumah digital keluarga besar Kiem. Di sini kita mencatat, merawat, dan menyambung tali persaudaraan dari generasi ke generasi.',
-    leluhur_id: 'A0001', pohon_publik: 'ya', kontak_admin: '081200000001',
+    leluhur_id: 'A0001', pohon_publik: 'ya', kontak_admin: '081200000001', otp_wa: 'tidak',
     leluhur_asal: 'Tidore, Maluku Utara (contoh)', leluhur_tahun: '± 1895 – 1968', leluhur_foto: '',
     leluhur_kisah: 'Tulisan ini adalah contoh. Kiem dikenal keluarga sebagai sosok yang tekun, ramah kepada tetangga, dan gemar merantau. Bersama istrinya, Siti Aminah, beliau membangun rumah keluarga yang kelak menjadi tempat berkumpul anak cucu setiap Lebaran. Anak-anaknya kemudian merantau ke berbagai kota, namun selalu pulang untuk ziarah dan halalbihalal bersama.\n\nAdmin dapat mengganti kisah ini dari menu Kelola → Pengaturan → Profil leluhur: ceritakan asal-usul, perjalanan hidup, dan nilai-nilai yang beliau wariskan kepada keturunannya.',
     makam_judul: 'Makam Leluhur Keluarga Kiem',
@@ -183,7 +183,54 @@
   const hpValid = (h) => /^08\d{7,12}$/.test(h);
   const ids = (v) => String(v || '').split(/[,;\s]+/).filter(Boolean);
   const cari = (id) => anggota.find((a) => a.id === id);
-  const me = (a) => ({ no_hp: a.no_hp, nama: a.nama, peran: a.peran, anggota_id: a.anggota_id || '' });
+  const me = (a) => Object.assign({ no_hp: a.no_hp, nama: a.nama, peran: a.peran, anggota_id: a.anggota_id || '' }, a.lemah ? { wajib_ganti_pin: true } : {});
+  // ---- Keamanan (cermin Kode.gs v2.5) ----
+  const KEAM = { gagal: {}, gagalGlobal: 0, token: '', otp: {}, kirimJam: 0 };
+  function cekCaptcha(d) {
+    const cap = captchaDemo[d.captcha_token]; delete captchaDemo[d.captcha_token];
+    if (!cap) return 'Silakan jawab captcha terlebih dahulu.';
+    if (cap.exp < Date.now()) return 'Captcha sudah kedaluwarsa. Jawab soal yang baru.';
+    if (String(d.captcha_jawaban || '').replace(/\s/g, '') !== String(cap.j)) return 'Jawaban captcha salah. Coba soal yang baru.';
+    return '';
+  }
+  function polaLemah(pin) {
+    if (/^(\d)\1+$/.test(pin)) return 'PIN tidak boleh berisi angka yang sama semua.';
+    if ('01234567890123456789'.indexOf(pin) > -1 || '98765432109876543210'.indexOf(pin) > -1) return 'PIN tidak boleh angka berurutan.';
+    if (/^(\d\d)\1+$/.test(pin) || /^(\d\d\d)\1+$/.test(pin) || /^(\d\d\d\d)\1+$/.test(pin)) return 'PIN terlalu berpola (berulang). Pilih angka lain.';
+    return '';
+  }
+  function pinLemah(pin, hp, anggotaId, admin) {
+    pin = String(pin || ''); const min = admin ? 8 : 6;
+    if (!/^\d+$/.test(pin) || pin.length < min || pin.length > 12) return admin ? 'PIN admin harus 8–12 angka.' : 'PIN harus 6–12 angka.';
+    const pola = polaLemah(pin); if (pola) return pola;
+    if (String(hp || '').indexOf(pin) > -1) return 'PIN tidak boleh diambil dari nomor HP Anda.';
+    const o = anggota.find((x) => (anggotaId && x.id === anggotaId) || (hp && normHp(x.no_hp) === hp));
+    const m = o && String(o.tgl_lahir || '').match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) {
+      const Y = m[1], M = ('0' + m[2]).slice(-2), D = ('0' + m[3]).slice(-2), y = Y.slice(-2);
+      const t = [D + M + Y, Y + M + D, D + M + y, y + M + D, M + D + Y, M + D + y, Y + D + M];
+      if (t.some((x) => x === pin || (pin.length > x.length && pin.indexOf(x) > -1) || (x.length > pin.length && x.indexOf(pin) === 0))) return 'PIN tidak boleh memakai tanggal lahir Anda.';
+    }
+    return '';
+  }
+  const samarHp = (hp) => hp.slice(0, 4) + '•••' + hp.slice(-3);
+  const otpAktif = (tujuan) => !!KEAM.token && (tujuan === 'daftar' ? pengaturan.otp_wa !== 'tidak' : pengaturan.otp_wa === 'semua');
+  function kirimOtp(hp, tujuan) {
+    const t = 'otp' + Math.random().toString(16).slice(2, 14), kode = String(100000 + Math.floor(Math.random() * 900000));
+    KEAM.otp[t] = { hp: hp, tujuan: tujuan, kode: kode, exp: Date.now() + 300000, salah: 0 }; KEAM.kirimJam++;
+    return ok({ otp: true, otp_token: t, ke: samarHp(hp), demo_kode: kode }, 'Kode verifikasi dikirim ke WhatsApp ' + samarHp(hp) + '. (Mode contoh: kodenya ' + kode + ')');
+  }
+  function cekOtp(d, hp, tujuan) {
+    const o = KEAM.otp[d.otp_token];
+    if (!o || o.hp !== hp || o.tujuan !== tujuan || o.exp < Date.now()) return 'Kode verifikasi sudah kedaluwarsa. Minta kode baru.';
+    if (o.salah >= 5) return 'Terlalu banyak kode salah. Minta kode baru.';
+    if (String(d.otp_kode || '').replace(/\D/g, '') !== o.kode) { o.salah++; return 'Kode verifikasi salah.'; }
+    delete KEAM.otp[d.otp_token]; return '';
+  }
+  function statusKeamanan() {
+    return ok({ tokenAda: !!KEAM.token, tokenSamar: KEAM.token ? KEAM.token.slice(0, 4) + '••••••' + KEAM.token.slice(-3) : '', otp_wa: pengaturan.otp_wa, otpAktif: otpAktif('daftar'),
+      otpTerkirimJam: KEAM.kirimJam, gagalGlobal: KEAM.gagalGlobal, captchaGlobal: KEAM.gagalGlobal >= 20, kebijakan: { pinMin: 6, pinMinAdmin: 8, sesiHari: 30, sesiAdminHari: 7 } });
+  }
 
   function saring(d) {
     const o = {};
@@ -278,7 +325,7 @@
     }
     return t;
   }
-  const pinAcak = () => String(Math.floor(100000 + Math.random() * 899999));
+  const pinAcak = (n) => { n = n || 6; let p; do { p = String(Math.floor(Math.random() * Math.pow(10, n))).padStart(n, '0'); } while (polaLemah(p)); return p; };
 
   const H = {
     'data.muat': function (ctx) {
@@ -342,28 +389,62 @@
       return ok({}, 'Agenda dihapus.');
     },
     'auth.masuk': function (ctx, d) {
-      const hp = normHp(d.hp);
+      const hp = normHp(d.hp), pin = String(d.pin || '');
       if (!hpValid(hp)) return gagal('Nomor HP tidak valid. Contoh: 081234567890');
+      if (!/^\d{6,12}$/.test(pin)) return gagal('PIN berupa 6–12 angka.');
+      const g = KEAM.gagal[hp] || 0;
+      if (g >= 5) return gagal('Terlalu banyak percobaan. Coba lagi 15 menit lagi.');
+      const lewatOtp = d.otp_token && KEAM.otp[d.otp_token] && KEAM.otp[d.otp_token].hp === hp;
+      if ((g >= 2 || KEAM.gagalGlobal >= 20) && !lewatOtp) { const c = cekCaptcha(d); if (c) return Object.assign(gagal(c), { kode: 'CAPTCHA', perlu_captcha: true }); }
       const a = akun.find((x) => x.no_hp === hp);
-      if (!a || a.pin !== String(d.pin || '')) return gagal('Nomor HP atau PIN salah.');
+      if (!a || a.pin !== pin) {
+        KEAM.gagal[hp] = g + 1; KEAM.gagalGlobal++;
+        return Object.assign(gagal('Nomor HP atau PIN salah.' + (g + 1 >= 3 && g + 1 < 5 ? ' Sisa percobaan: ' + (4 - g) + '.' : '')), { perlu_captcha: g + 1 >= 2 || KEAM.gagalGlobal >= 20 });
+      }
+      delete KEAM.gagal[hp];
       if (a.status === 'menunggu') return gagal('Pendaftaran Anda masih menunggu persetujuan admin keluarga.');
       if (a.status !== 'aktif') return gagal('Akun Anda sedang tidak aktif. Hubungi admin keluarga.');
+      if (otpAktif('masuk')) {
+        if (!d.otp_token) return kirimOtp(hp, 'masuk');
+        const s2 = cekOtp(d, hp, 'masuk'); if (s2) return Object.assign(gagal(s2), { kode: 'OTP' });
+      }
+      a.lemah = a.peran === 'admin' && pin.length < 8;
       a.login_terakhir = sekarang(); catat(a, 'MASUK', '');
       return ok({ token: 'demo:' + hp, me: me(a) }, 'Selamat datang, ' + a.nama + '!');
+    },
+    'otp.ulang': function (ctx, d) {
+      const hp = normHp(d.hp), tujuan = d.tujuan === 'daftar' ? 'daftar' : 'masuk', o = KEAM.otp[d.otp_token];
+      if (!otpAktif(tujuan)) return gagal('Verifikasi WhatsApp sedang tidak aktif.');
+      if (!o || o.hp !== hp) return gagal('Sesi verifikasi berakhir. Ulangi dari awal.');
+      delete KEAM.otp[d.otp_token]; const r = kirimOtp(hp, tujuan); r.message = 'Kode baru dikirim. (Mode contoh: kodenya ' + r.data.demo_kode + ')'; return r;
+    },
+    'keamanan.status': () => statusKeamanan(),
+    'keamanan.simpan': function (ctx, d) {
+      if (d.token === '__HAPUS__') KEAM.token = '';
+      else if (d.token) { if (!/^[\x21-\x7E]{8,200}$/.test(String(d.token).trim())) return gagal('Format token Fonnte tidak valid.'); KEAM.token = String(d.token).trim(); }
+      if (d.otp_wa !== undefined) {
+        const m = ['daftar', 'semua'].indexOf(d.otp_wa) > -1 ? d.otp_wa : 'tidak';
+        if (m !== 'tidak' && !KEAM.token) return gagal('Simpan token Fonnte terlebih dahulu sebelum mengaktifkan verifikasi WhatsApp.');
+        pengaturan.otp_wa = m;
+      }
+      catat(ctx.akun, 'KEAMANAN', 'pengaturan keamanan'); return statusKeamanan();
+    },
+    'keamanan.uji': function (ctx) {
+      if (!KEAM.token) return gagal('Token Fonnte belum disimpan.');
+      return ok({}, 'Mode contoh: pesan uji tidak benar-benar dikirim. Di situs asli pesan masuk ke WhatsApp ' + samarHp(ctx.akun.no_hp) + '.');
     },
     'auth.daftar': function (ctx, d) {
       const hp = normHp(d.hp), nama = String(d.nama || '').trim(), pin = String(d.pin || '');
       if (nama.length < 3) return gagal('Nama lengkap wajib diisi.');
       if (!hpValid(hp)) return gagal('Nomor HP tidak valid. Contoh: 081234567890');
-      if (!/^\d{6}$/.test(pin)) return gagal('PIN harus 6 angka.');
-      if (/^(\d)\1{5}$/.test(pin) || pin === '123456' || pin === '654321') return gagal('PIN terlalu mudah ditebak. Pilih 6 angka lain.');
       if (d.setuju !== true) return gagal('Mohon baca dan setujui Kebijakan Privasi terlebih dahulu.');
-      const cap = captchaDemo[d.captcha_token]; delete captchaDemo[d.captcha_token];   // sekali pakai
-      if (!cap) return Object.assign(gagal('Silakan jawab captcha terlebih dahulu.'), { kode: 'CAPTCHA' });
-      if (cap.exp < Date.now()) return Object.assign(gagal('Captcha sudah kedaluwarsa. Jawab soal yang baru.'), { kode: 'CAPTCHA' });
-      if (String(d.captcha_jawaban || '').replace(/\s/g, '') !== String(cap.j)) return Object.assign(gagal('Jawaban captcha salah. Coba soal yang baru.'), { kode: 'CAPTCHA' });
+      const lemah = pinLemah(pin, hp, d.anggota_id, false); if (lemah) return Object.assign(gagal(lemah), { kode: 'PIN' });
       const ada = akun.find((x) => x.no_hp === hp);
       if (ada) return gagal(ada.status === 'menunggu' ? 'Nomor ini sudah mendaftar dan sedang menunggu persetujuan admin.' : 'Nomor ini sudah terdaftar. Silakan masuk.');
+      const otp = otpAktif('daftar');
+      if (otp && d.otp_token) { const s2 = cekOtp(d, hp, 'daftar'); if (s2) return Object.assign(gagal(s2), { kode: 'OTP' }); }
+      else { const c = cekCaptcha(d); if (c) return Object.assign(gagal(c), { kode: 'CAPTCHA' }); }
+      if (otp && !d.otp_token) return kirimOtp(hp, 'daftar');
       akun.push({ no_hp: hp, nama: nama, peran: 'anggota', status: 'menunggu', pin: pin, anggota_id: d.anggota_id || '', keterangan: d.keterangan || '', dibuat: sekarang(), login_terakhir: '' });
       return ok({}, 'Pendaftaran terkirim. Admin keluarga akan memeriksa, lalu Anda bisa masuk dengan nomor HP dan PIN tadi.');
     },
@@ -378,9 +459,10 @@
     'auth.saya': (ctx) => ok({ me: me(ctx.akun) }),
     'auth.gantiPin': function (ctx, d) {
       if (ctx.akun.pin !== String(d.pinLama)) return gagal('PIN lama salah.');
-      if (!/^\d{6}$/.test(String(d.pinBaru))) return gagal('PIN baru harus 6 angka.');
-      ctx.akun.pin = String(d.pinBaru);
-      return ok({}, 'PIN berhasil diganti.');
+      if (String(d.pinBaru) === ctx.akun.pin) return gagal('PIN baru harus berbeda dari PIN lama.');
+      const lemah = pinLemah(d.pinBaru, ctx.akun.no_hp, ctx.akun.anggota_id, ctx.akun.peran === 'admin'); if (lemah) return gagal(lemah);
+      ctx.akun.pin = String(d.pinBaru); ctx.akun.lemah = false; catat(ctx.akun, 'GANTI_PIN', '');
+      return ok({ token: 'demo:' + ctx.akun.no_hp, me: me(ctx.akun) }, 'PIN berhasil diganti. Perangkat lain yang memakai akun ini telah dikeluarkan.');
     },
     'usulan.kirim': function (ctx, d) {
       const jenis = d.jenis, t = d.target_id || '';
@@ -450,10 +532,11 @@
       if (!a) {
         if (!d.baru) return gagal('Akun tidak ditemukan.');
         if (String(d.nama || '').trim().length < 3) return gagal('Nama wajib diisi.');
-        const pin = pinAcak();
+        const pin = pinAcak(peran === 'admin' ? 8 : 6);
         akun.push({ no_hp: hp, nama: d.nama, peran: peran, status: status, pin: pin, anggota_id: d.anggota_id || '', keterangan: d.keterangan || '', dibuat: sekarang(), login_terakhir: '' });
         return ok({ pin: pin }, 'Akun dibuat. Sampaikan PIN awal kepada pemilik akun.');
       }
+      if (a.peran !== peran) a.lemah = false;
       Object.assign(a, { peran: peran, status: status });
       if (d.nama !== undefined) a.nama = d.nama || a.nama;
       if (d.anggota_id !== undefined) a.anggota_id = d.anggota_id;
@@ -462,7 +545,7 @@
     },
     'akun.resetPin': function (ctx, d) {
       const a = akun.find((x) => x.no_hp === normHp(d.no_hp)); if (!a) return gagal('Akun tidak ditemukan.');
-      a.pin = pinAcak(); return ok({ pin: a.pin }, 'PIN baru dibuat. Sampaikan kepada pemilik akun.');
+      a.pin = pinAcak(a.peran === 'admin' ? 8 : 6); return ok({ pin: a.pin }, 'PIN baru dibuat. Sampaikan kepada pemilik akun.');
     },
     'arsip.simpan': function (ctx, d) {
       if (String(d.judul || '').trim().length < 3) return gagal('Judul wajib diisi.');
@@ -476,12 +559,12 @@
       return ok({ pengaturan: salin(pengaturan) }, 'Pengaturan tersimpan.');
     }
   };
-  const ADMIN = ['kabar.simpan', 'kabar.hapus', 'log.daftar', 'galeri.simpan', 'galeri.hapus', 'agenda.simpan', 'agenda.hapus', 'usulan.daftar', 'usulan.proses', 'anggota.simpan', 'anggota.hapus', 'akun.daftar', 'akun.simpan', 'akun.resetPin', 'arsip.simpan', 'arsip.hapus', 'pengaturan.simpan'];
+  const ADMIN = ['kabar.simpan', 'kabar.hapus', 'log.daftar', 'galeri.simpan', 'galeri.hapus', 'agenda.simpan', 'agenda.hapus', 'usulan.daftar', 'usulan.proses', 'anggota.simpan', 'anggota.hapus', 'akun.daftar', 'akun.simpan', 'akun.resetPin', 'keamanan.status', 'keamanan.simpan', 'keamanan.uji', 'arsip.simpan', 'arsip.hapus', 'pengaturan.simpan'];
   const captchaDemo = {};
-  const PUBLIK = ['data.muat', 'auth.masuk', 'auth.daftar', 'captcha.baru'];
+  const PUBLIK = ['data.muat', 'auth.masuk', 'auth.daftar', 'captcha.baru', 'otp.ulang'];
 
   window.DemoServer = {
-    akunContoh: [{ peran: 'Admin', hp: '081200000001', pin: '246810' }, { peran: 'Anggota', hp: '081200000002', pin: '135790' }],
+    akunContoh: [{ peran: 'Admin', hp: '081200000001', pin: '47120985' }, { peran: 'Anggota', hp: '081200000002', pin: '135790' }],
     panggil: function (action, data, token) {
       return new Promise(function (res) {
         setTimeout(function () {
@@ -491,6 +574,7 @@
           const a = akun.find((x) => x.no_hp === hp && x.status === 'aktif') || null;
           if (PUBLIK.indexOf(action) === -1 && !a) return res(gagal('Sesi berakhir. Silakan masuk kembali.', 'AUTH'));
           if (ADMIN.indexOf(action) > -1 && a.peran !== 'admin') return res(gagal('Hanya admin yang dapat melakukan ini.', 'FORBIDDEN'));
+          if (ADMIN.indexOf(action) > -1 && a.lemah) return res(gagal('PIN admin harus minimal 8 angka. Ganti PIN Anda di menu Akun Saya terlebih dahulu.', 'PIN_LEMAH'));
           try { res(fn({ akun: a }, data || {})); } catch (e) { res(gagal(e.message)); }
         }, action === 'data.muat' ? 350 : 220);
       });

@@ -26,7 +26,7 @@ Selama `js/config.js` belum diisi, situs berjalan dalam **mode contoh** (data fi
    ```
    🔐 AKUN ADMIN PERTAMA (catat sekarang — PIN hanya tampil sekali)
       Nomor HP : 081234567890
-      PIN      : 6 angka
+      PIN      : 8 angka
    ```
    Spreadsheet tadi kini berisi sheet Anggota, Akun, Usulan, Arsip, Pengaturan, Log, Galeri, Agenda, Kehadiran, Kabar, AppConfig. Folder **📁 KIEM — Silsilah Keluarga** dibuat di Drive untuk foto.
 7. **Terapkan → Deployment baru → ⚙️ Aplikasi web** → Jalankan sebagai **Saya**, akses **Siapa saja** → **Terapkan** → salin URL `/exec`.
@@ -88,13 +88,34 @@ Admin membuka panel lewat tombol **Panel Admin** di kanan atas situs (atau langs
 - Menu bisa **diciutkan** jadi ikon. Di tablet otomatis berupa ikon, di ponsel menjadi laci yang dibuka dengan tombol ☰.
 - Halaman admin hanya bisa dibuka akun berperan **admin**. Tamu diarahkan ke halaman Masuk, anggota biasa melihat pesan *Akses ditolak*. Server tetap memeriksa ulang setiap perintah.
 
+## D1d. Keamanan masuk & verifikasi WhatsApp (v2.5)
+
+**Berlaku otomatis setelah Kode.gs v2.5.0 dipasang:**
+
+- PIN anggota 6–12 angka, **PIN admin 8–12 angka**. Admin yang masih memakai PIN 6 angka tetap bisa masuk, tetapi diarahkan ke **Akun Saya → Ganti PIN**. Panel Administrasi baru terbuka setelah PIN diganti.
+- PIN ditolak bila memakai tanggal lahir yang tercatat di silsilah, potongan nomor HP, angka berurutan (123456), atau berulang (121212).
+- **Captcha di halaman Masuk** muncul setelah 2 kali salah PIN pada satu nomor, dan untuk semua nomor bila ada 20 percobaan gagal dalam 10 menit.
+- Salah PIN 5 kali → nomor dikunci 15 menit.
+- **Sesi anggota 30 hari, sesi admin 7 hari.** Ganti PIN, reset PIN, ubah peran, atau nonaktifkan akun langsung mengeluarkan semua perangkat lain.
+
+**Verifikasi WhatsApp (OTP) — opsional, memakai Fonnte (umumnya berbayar):**
+
+1. Daftar di fonnte.com, lalu hubungkan nomor WhatsApp pengirim (sebaiknya nomor khusus keluarga, bukan nomor pribadi).
+2. Salin **token** perangkat dari dashboard Fonnte.
+3. Buka **Panel Admin → Sistem → Hak Akses → Verifikasi WhatsApp (OTP)**, tempel token, lalu pilih kapan kode diminta: *Saat mendaftar* atau *Saat mendaftar & setiap masuk*. Klik **Simpan pengaturan OTP**.
+4. Klik **Kirim pesan uji ke nomor saya** untuk memastikan pesan sampai.
+
+Token disimpan di **Script Properties** (kunci `FONNTE_TOKEN`), tidak di Spreadsheet maupun GitHub, dan panel hanya menampilkannya tersamar. Untuk menghentikan OTP, pilih *Tidak dipakai* atau klik **Hapus token**. Batas bawaan: 1 kode per menit dan 5 kode per jam untuk satu nomor, serta 60 kode per jam untuk seluruh situs, supaya kuota Fonnte tidak terkuras.
+
+**Tetap penting di luar situs:** aktifkan verifikasi 2 langkah di akun Google pemilik Spreadsheet, dan jangan membagikan Spreadsheet atau proyek Apps Script ke orang lain.
+
 ## D1c. Usulan Data & Arsip (v2.4)
 
 - Anggota yang sudah masuk membuka **Usulan Data** (menu Akun, atau tombol di Direktori/Arsip). Ada 3 langkah: pilih jenis → isi data → tinjau & kirim.
 - Jenis usulan: **Tambah anggota**, **Perbaiki data**, **Usulan hubungan keluarga** (ayah/ibu/pasangan), **Perbaikan informasi sejarah** (isi Arsip), dan **Hapus data ganda**.
 - Status: **Menunggu**, **Perlu perbaikan**, **Disetujui**, **Ditolak**. Admin dapat menekan **Minta perbaikan** dengan catatan. Pengusul melihat catatan itu di daftar *Usulan saya*, lalu menekan **Perbaiki usulan** dan mengirim ulang.
 - Server menolak hubungan yang mustahil: ayah tercatat perempuan, ibu tercatat laki-laki, orang tua yang ternyata keturunannya sendiri, atau pasangan yang merupakan orang tua/keturunannya. Pemeriksaan ini juga berlaku untuk admin.
-- Fitur ini membutuhkan **Kode.gs v2.4.1** (v2.4.1 menambah captcha pendaftaran). Tidak ada kolom baru di spreadsheet.
+- Fitur ini membutuhkan **Kode.gs v2.5.0** (v2.4.1 menambah captcha pendaftaran, v2.5.0 menambah keamanan masuk & OTP). Tidak ada kolom baru di spreadsheet.
 
 ## D2. Galeri, Milad, Agenda & Makam (Beranda)
 

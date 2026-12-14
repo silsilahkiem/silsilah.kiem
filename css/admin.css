@@ -464,6 +464,16 @@ body.mode-admin .modal .fa-kaki { background: #FAFBF7; }
 .adm-hal-dasbor .adm-batang { align-content: start; }
 .adm-hal-dasbor .adm-pintasan { align-content: start; }
 
+/* ---------- v2.5.0: keamanan masuk ---------- */
+.adm-keamanan { margin-top: 18px; }
+.adm-keamanan .adm-panel { height: 100%; }
+.adm-keamanan .adm-panel-kepala .lencana { margin-left: auto; }
+.adm-pantau { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.adm-pantau > div { padding: 12px; border-radius: 12px; background: #F4F5F0; border: 1px solid #E4E7DE; }
+.adm-pantau b { display: block; color: #0D493A; font-size: 1.15rem; }
+.adm-pantau span { color: var(--redup); font-size: .78rem; line-height: 1.4; }
+@media (max-width: 640px) { .adm-pantau { grid-template-columns: minmax(0, 1fr); } }
+
 /* ---------- Penimpaan otomatis warna gelap → terang (dibangkitkan) ---------- */
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) a:hover { color: var(--krem); }
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) code { background: rgba(18, 53, 44, 0.075); }

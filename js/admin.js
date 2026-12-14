@@ -158,6 +158,11 @@
       main.innerHTML = '<div class="wadah bagian"><div class="kartu kosong" style="max-width:560px;margin:0 auto">' + IK.perisai + '<h3>Akses ditolak</h3><p>Panel administrasi hanya untuk admin keluarga. Bila Anda perlu mengubah data, kirim usulan lewat menu Akun.</p><a class="tombol" href="#/">Kembali ke Beranda</a></div></div>';
       return;
     }
+    if (Sesi.me && Sesi.me.wajib_ganti_pin) {
+      document.body.classList.remove('mode-admin');
+      main.innerHTML = '<div class="wadah bagian"><div class="kartu kosong" style="max-width:600px;margin:0 auto">' + IK.kunci + '<h3>Ganti PIN admin terlebih dahulu</h3><p>Aturan keamanan baru mewajibkan PIN admin minimal 8 angka. Setelah PIN diganti, Panel Administrasi langsung bisa dibuka lagi.</p><a class="tombol" href="#/akun?ganti=pin">Ganti PIN sekarang</a></div></div>';
+      return;
+    }
     const sub = HAL[r.sub] ? r.sub : '';
     const h = HAL[sub];
     const ciut = pref.baca('ciut', false);
@@ -537,9 +542,54 @@
         '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.pengguna + 'Peran & penjagaan</h2></div><ul class="adm-poin">' +
           '<li><b>Peran ditetapkan per akun</b> di menu <a href="#/admin/akun">Akun & Pengguna</a> (tombol Ubah → Peran).</li>' +
           '<li><b>Server memeriksa ulang</b> setiap permintaan. Menyembunyikan tombol saja tidak cukup, jadi anggota biasa tetap ditolak walau mencoba memanggil fungsi admin.</li>' +
-          '<li><b>Sesi berlaku 30 hari</b> dan langsung dicabut bila PIN direset atau akun dinonaktifkan.</li>' +
+          '<li><b>Sesi anggota 30 hari, sesi admin 7 hari</b>, dan langsung dicabut bila PIN diganti/direset, peran diubah, atau akun dinonaktifkan.</li>' +
           '<li><b>Salah PIN 5 kali</b> mengunci nomor tersebut selama 15 menit.</li></ul></section>' +
+      '</div>' +
+      '<div class="adm-kisi-2 adm-keamanan">' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.wa + 'Verifikasi WhatsApp (OTP)</h2><span class="lencana abu" id="kStatus">memuat…</span></div>' +
+          '<p class="adm-redup">Kode 6 angka dikirim lewat WhatsApp untuk membuktikan nomor benar-benar milik orang yang mendaftar atau masuk. Memakai layanan <b>Fonnte</b> (fonnte.com, umumnya berbayar). Token disimpan di Script Properties dan tidak pernah ditampilkan utuh.</p>' +
+          '<div class="form">' +
+            '<label class="isian"><span>Token Fonnte</span><input class="input input-rahasia" id="kToken" type="password" autocomplete="off" spellcheck="false" placeholder="Tempel token dari dashboard Fonnte"><small id="kTokenInfo">Kosongkan bila tidak ingin mengubah token yang tersimpan.</small></label>' +
+            '<div class="isian"><span>Kapan kode diminta?</span><div class="pilihan-radio pilihan-3" id="kMode">' +
+              [['tidak', 'Tidak dipakai'], ['daftar', 'Saat mendaftar'], ['semua', 'Saat mendaftar & setiap masuk']].map((x) => '<label><input type="radio" name="kMode" value="' + x[0] + '"> ' + x[1] + '</label>').join('') +
+            '</div><small>Pilihan "setiap masuk" paling aman, tetapi setiap login memakai kuota pesan Fonnte.</small></div>' +
+            '<div class="deret-tombol"><button class="tombol" id="kSimpan">Simpan pengaturan OTP</button><button class="tombol garis" id="kUji">Kirim pesan uji ke nomor saya</button><button class="tombol hantu bahaya-teks" id="kHapus" hidden>Hapus token</button></div>' +
+          '</div></section>' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.kunci + 'Aturan keamanan masuk</h2></div><ul class="adm-poin">' +
+          '<li><b>PIN anggota 6–12 angka, PIN admin 8–12 angka.</b> Admin yang masih memakai PIN 6 angka diminta menggantinya sebelum membuka panel.</li>' +
+          '<li><b>PIN ditolak</b> bila memakai tanggal lahir yang tercatat di silsilah, potongan nomor HP, angka berurutan (123456), atau berulang (121212).</li>' +
+          '<li><b>Captcha di halaman Masuk</b> muncul setelah 2 kali salah PIN pada satu nomor, dan untuk semua nomor bila ada 20 percobaan gagal dalam 10 menit (menahan penebakan PIN ke banyak nomor).</li>' +
+          '<li><b>Ganti PIN</b> otomatis mengeluarkan perangkat lain yang memakai akun tersebut.</li></ul>' +
+          '<div class="adm-pantau" id="kPantau"></div></section>' +
       '</div>';
+    K.pasangMata(w);
+    const tampilStatus = (d) => {
+      const st = $('#kStatus'); if (!st) return;
+      st.className = 'lencana ' + (d.otpAktif ? 'hijau' : d.tokenAda ? 'emas' : 'abu');
+      st.textContent = d.otpAktif ? 'Aktif' : d.tokenAda ? 'Token tersimpan · belum aktif' : 'Belum diatur';
+      $('#kToken').value = '';
+      $('#kToken').placeholder = d.tokenAda ? 'Tersimpan: ' + d.tokenSamar + ' (ketik untuk mengganti)' : 'Tempel token dari dashboard Fonnte';
+      $('#kHapus').hidden = !d.tokenAda; $('#kUji').disabled = !d.tokenAda;
+      const pilih = $('input[name=kMode][value="' + (d.otp_wa || 'tidak') + '"]'); if (pilih) pilih.checked = true;
+      $('#kPantau').innerHTML = '<div><b>' + d.gagalGlobal + '</b><span>percobaan masuk gagal (10 menit terakhir)</span></div>' +
+        '<div><b>' + (d.captchaGlobal ? 'Aktif' : 'Normal') + '</b><span>' + (d.captchaGlobal ? 'captcha diwajibkan untuk semua nomor' : 'captcha hanya untuk nomor yang salah PIN') + '</span></div>' +
+        '<div><b>' + d.otpTerkirimJam + '</b><span>kode OTP terkirim (1 jam terakhir)</span></div>';
+    };
+    API.panggil('keamanan.status').then((res) => { if (res.success) tampilStatus(res.data); else { const st = $('#kStatus'); if (st) st.textContent = 'Gagal memuat'; } });
+    $('#kSimpan').onclick = (e) => sibuk(e.currentTarget, async () => {
+      const data = { otp_wa: ($('input[name=kMode]:checked') || {}).value || 'tidak' };
+      const t = $('#kToken').value.trim(); if (t) data.token = t;
+      const res = await API.panggil('keamanan.simpan', data);
+      if (!res.success) return notif(res.message, true);
+      tampilStatus(res.data); notif('Pengaturan OTP tersimpan.');
+    });
+    $('#kUji').onclick = (e) => sibuk(e.currentTarget, async () => { const res = await API.panggil('keamanan.uji'); notif(res.message, !res.success); });
+    $('#kHapus').onclick = async () => {
+      if (!(await konfirmasi('Hapus token Fonnte?', 'Verifikasi WhatsApp otomatis berhenti sampai token baru disimpan.', 'Hapus token', true))) return;
+      const res = await API.panggil('keamanan.simpan', { token: '__HAPUS__', otp_wa: 'tidak' });
+      if (!res.success) return notif(res.message, true);
+      tampilStatus(res.data); notif('Token dihapus.');
+    };
     $('#hSimpan').onclick = (e) => sibuk(e.currentTarget, async () => {
       const v = ($('input[name=hPub]:checked') || {}).value;
       const r = await API.panggil('pengaturan.simpan', { pohon_publik: v });
