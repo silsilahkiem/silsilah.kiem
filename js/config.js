@@ -7,5 +7,5 @@
  * ⚠️ Setelah diisi, file ini JANGAN ditimpa lagi saat memperbarui situs.
  */
 window.APP_CONFIG = {
-  GAS_URL: 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT/exec'
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbwGIRejMoXEbd3iVOors_wx6cHXEUi032VXL68RM11lGceqZPYw9zwdUGegdPBr-4E4/exec'
 };
