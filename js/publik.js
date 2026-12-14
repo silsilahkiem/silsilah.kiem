@@ -32,6 +32,61 @@
     return 'Cabang ' + (i + 1) + ' · ' + c.nama.split(' ')[0];
   }
 
+  // ================= KUTIPAN BERGANTI (hero) =================
+  // Ubah, tambah, atau hapus baris di sini. Format: [label, teks, sumber]
+  const KUTIPAN = [
+    ['Silaturahmi', 'Rahim (tali kekerabatan) itu bergantung di \'Arsy dan berkata: Barang siapa menyambungku, Allah akan menyambungnya; dan barang siapa memutusku, Allah akan memutusnya.', 'HR. Bukhari No. 5989 & Muslim No. 2555'],
+    ['Rezeki & Usia', 'Barang siapa ingin dilapangkan rezekinya dan dipanjangkan umurnya, hendaklah ia menyambung tali silaturahmi.', 'HR. Bukhari No. 5986 & Muslim No. 2557'],
+    ['Nasab', 'Pelajarilah nasab kalian agar kalian dapat menyambung tali kekerabatan, karena menyambung kekerabatan menumbuhkan kasih sayang dalam keluarga, melapangkan harta, dan memanjangkan umur.', 'HR. Tirmidzi No. 1979'],
+    ['Ketulusan', 'Penyambung silaturahmi bukanlah orang yang sekadar membalas kebaikan, melainkan orang yang tetap menyambungnya ketika kerabatnya memutus hubungan.', 'HR. Bukhari No. 5991'],
+    ['Asal-usul', 'Wahai manusia, Kami menciptakan kalian dari seorang laki-laki dan seorang perempuan, lalu menjadikan kalian berbangsa-bangsa dan bersuku-suku agar kalian saling mengenal.', 'QS. Al-Hujurat: 13'],
+    ['Kekerabatan', 'Bertakwalah kepada Allah yang dengan nama-Nya kalian saling meminta, dan peliharalah hubungan kekeluargaan.', 'QS. An-Nisa: 1'],
+    ['Peringatan', 'Tidak akan masuk surga orang yang memutus tali kekerabatan.', 'HR. Bukhari No. 5984 & Muslim No. 2556']
+  ];
+  const JEDA_KUTIPAN = 8000;   // milidetik sebelum kutipan berganti
+  let kutipanKe = 0, kutipanTimer = 0;
+
+  function isiKutipan(i) {
+    const k = KUTIPAN[i];
+    return '<p class="kt27-teks' + (i === kutipanKe ? ' aktif' : '') + '" data-kt="' + i + '"><q>' + esc(k[1]) + '</q> <span class="kt27-sumber">— ' + esc(k[2]) + '</span></p>';
+  }
+  function kutipanHero() {
+    if (!KUTIPAN.length) return '';
+    // Semua kutipan ditumpuk di tempat yang sama → tinggi kotak tetap (tidak membuat halaman bergeser)
+    return '<div class="wadah"><div class="kt27" id="ktHero">' +
+      '<span class="kt27-titik" aria-hidden="true"></span>' +
+      '<div class="kt27-isi" id="ktIsi" aria-live="off">' + KUTIPAN.map((k, i) => isiKutipan(i)).join('') + '</div>' +
+      '<div class="kt27-kanan"><span class="kt27-label" id="ktLabel">' + esc(KUTIPAN[kutipanKe][0]) + '</span>' +
+      '<button class="kt27-tombol" type="button" id="ktGanti" aria-label="Tampilkan kutipan berikutnya" title="Kutipan berikutnya">' + IKON.putar + '</button></div>' +
+    '</div></div>';
+  }
+  function pasangKutipan() {
+    clearInterval(kutipanTimer);
+    const kotak = document.getElementById('ktHero'); if (!kotak) return;
+    const isi = document.getElementById('ktIsi'), label = document.getElementById('ktLabel'), tombol = document.getElementById('ktGanti');
+    const hemat = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let jeda = false;
+    function ganti(manual) {
+      if (!document.body.contains(kotak)) return;
+      kutipanKe = (kutipanKe + 1) % KUTIPAN.length;
+      isi.setAttribute('aria-live', manual ? 'polite' : 'off');
+      isi.querySelectorAll('[data-kt]').forEach((x) => x.classList.toggle('aktif', Number(x.dataset.kt) === kutipanKe));
+      label.textContent = KUTIPAN[kutipanKe][0];
+    }
+    tombol.addEventListener('click', () => { ganti(true); tombol.classList.remove('kt27-putar'); void tombol.offsetWidth; tombol.classList.add('kt27-putar'); mulai(); });
+    ['mouseenter', 'focusin'].forEach((ev) => kotak.addEventListener(ev, () => { jeda = true; }));
+    ['mouseleave', 'focusout'].forEach((ev) => kotak.addEventListener(ev, () => { jeda = false; }));
+    function mulai() {
+      clearInterval(kutipanTimer);
+      if (hemat || KUTIPAN.length < 2) return;   // gerak dikurangi → berganti hanya lewat tombol
+      kutipanTimer = setInterval(() => {
+        if (!document.body.contains(kotak)) { clearInterval(kutipanTimer); return; }
+        if (!jeda && !document.hidden) ganti(false);
+      }, JEDA_KUTIPAN);
+    }
+    mulai();
+  }
+
   // ================= BERANDA =================
   K.HALAMAN.beranda = function (main) {
     const st = Sil.statistik(), peng = S.peng, akar = Sil.akar, cabang = Sil.cabangUtama();
@@ -48,13 +103,15 @@
         '<h1><span class="hero27-merek">' + esc(peng.nama_situs || 'KIEM') + '</span><span class="hero27-sub">' + esc(peng.subjudul || 'Silsilah Keluarga Besar') + '</span></h1>' +
         (peng.sambutan ? '<p class="hero27-sambutan">' + esc(peng.sambutan) + '</p>' : '') +
         '<div class="deret-tombol hero27-cta">' + ajakan + '</div>' +
-        (!tertutup && akar ? '<p class="hero27-akar">' + avatar(akar) + '<span>Berpangkal pada <b>' + esc(Sil.sebutan(akar)) + '</b>' + (Sil.pasanganDari(akar).length ? ' &amp; ' + esc(Sil.pasanganDari(akar).map((x) => Sil.sebutan(x)).join(', ')) : '') + '</span></p>' : '') +
       '</div>' +
-      '<div class="hero27-lambang" aria-hidden="true"><div class="lambang-lengkung"><span class="lambang-cahaya"></span><img src="assets/logo.png" alt="" width="200" height="200"></div></div>' +
-    '</div></section>';
+      '<figure class="hero27-foto"><span class="hero27-foto-cahaya" aria-hidden="true"></span>' +
+        '<img src="assets/warisan-keluarga.webp" width="720" height="956" fetchpriority="high" alt="Foto lama Alm. Kiem Tek Heng dan Almh. Tjia Siu Eng Nio dengan tulisan Warisan Keluarga, Generasi ke Generasi">' +
+      '</figure>' +
+    '</div>' + kutipanHero() + '</section>';
 
     if (tertutup) {
       main.innerHTML = h + '<section class="bagian"><div class="wadah"><div class="kartu ajakan27">' + IKON.kunci + '<div><h2>Silsilah khusus keluarga</h2><p>Pohon silsilah, direktori, dan arsip hanya dapat dilihat oleh keluarga yang sudah masuk dengan nomor HP.</p></div><div class="deret-tombol"><a class="tombol" href="#/masuk">Masuk</a><a class="tombol garis" href="#/daftar">Daftar</a></div></div></div></section>';
+      pasangKutipan();
       return;
     }
 
@@ -103,6 +160,7 @@
         '<div class="deret-tombol"><a class="tombol" href="#/masuk">Masuk</a><a class="tombol garis" href="#/daftar">Daftar</a></div></div></div></section>';
     }
     main.innerHTML = h;
+    pasangKutipan();
     KB.ikatSemua(main);
     const rp = $('.rp-gen', main);
     if (rp) rp.addEventListener('click', (e) => { const b = e.target.closest('[data-gen]'); if (b) location.hash = '#/keluarga?gen=' + b.dataset.gen; });

@@ -75,7 +75,13 @@
     $('#namaSitus').textContent = S.peng.nama_situs || 'KIEM';
     $('#subjudulSitus').textContent = S.peng.subjudul || '';
     document.title = (S.peng.nama_situs || 'KIEM') + ' — ' + (S.peng.subjudul || 'Silsilah Keluarga');
-    $('#kakiKontak').innerHTML = S.peng.kontak_admin ? 'Butuh bantuan? Hubungi admin keluarga lewat <a href="' + waLink(S.peng.kontak_admin) + '" target="_blank" rel="noopener">WhatsApp</a>.' : '';
+    const wa = $('#kakiWa');
+    if (wa) {
+      if (S.peng.kontak_admin) { wa.href = waLink(S.peng.kontak_admin); wa.target = '_blank'; wa.rel = 'noopener'; $('#kakiWaLabel').textContent = 'WhatsApp Admin Silsilah'; }
+      else { wa.href = '#/usulan'; wa.removeAttribute('target'); $('#kakiWaLabel').textContent = 'Kirim usulan data'; }
+    }
+    const ab = $('#kakiAksesBuka');
+    if (ab) ab.textContent = String(S.peng.pohon_publik || 'ya') === 'tidak' ? 'Akses terbuka: Beranda & profil keluarga' : 'Akses terbuka: Nama & garis keturunan';
   }
 
   let jejakData = '';
@@ -540,8 +546,8 @@
     const v = window.KIEM_VERSI || {};
     const el = $('#kakiVersi'); if (!el || !v.versi) return;
     el.innerHTML = '<span>Versi ' + esc(v.versi) + '</span>' +
-      (v.pencipta ? '<span>Dibuat oleh <b>' + esc(v.pencipta) + '</b></span>' : '');
+      (v.pencipta ? '<span class="kaki-pemisah" aria-hidden="true">·</span><span>Dibuat oleh <b>' + esc(v.pencipta) + '</b></span>' : '');
   }
 
-  document.addEventListener('DOMContentLoaded', () => { ruteTerakhir = rute().nama; pasangVersi(); render(); muatData(); });
+  document.addEventListener('DOMContentLoaded', () => { ruteTerakhir = rute().nama; pasangVersi(); $$('#kaki [data-ikon]').forEach((x) => { x.innerHTML = IKON[x.dataset.ikon] || ''; }); render(); muatData(); });
 })();
