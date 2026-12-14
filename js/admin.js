@@ -1,0 +1,503 @@
+/* =========================================================
+ * KIEM — Panel Administrasi (AdminLayout)
+ * Tata letak terpisah dari situs publik: kepala panel, bilah sisi
+ * berkelompok (bisa diciutkan / laci di ponsel), remah roti, lonceng
+ * notifikasi, profil admin, dan area kerja terang.
+ * Semua rute admin: #/admin/<halaman>. Rute lama #/kelola/* dialihkan.
+ * ========================================================= */
+(function () {
+  'use strict';
+  const K = window.KIEM, { Sesi } = API;
+  const { esc, $, $$, notif, modal, tutupModal, konfirmasi, sibuk, pemilih, avatar } = K;
+
+  // ---------- Ikon khusus panel ----------
+  const sv = (d) => '<svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const IK = Object.assign({}, K.IKON, {
+    dasbor: sv('<rect x="3" y="3" width="7.5" height="9" rx="1.6"/><rect x="13.5" y="3" width="7.5" height="5.5" rx="1.6"/><rect x="13.5" y="11.5" width="7.5" height="9.5" rx="1.6"/><rect x="3" y="15" width="7.5" height="6" rx="1.6"/>'),
+    akun: sv('<rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10.5" r="2.3"/><path d="M5.8 16.5c.6-1.8 1.8-2.8 3.2-2.8s2.6 1 3.2 2.8M14.5 9.5h3.5M14.5 13h3.5"/>'),
+    galeri: sv('<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 3.5 3.5L16 13l4 4"/>'),
+    agenda: sv('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8 13.5h2.5M13.5 13.5H16M8 17h2.5"/>'),
+    kabar: sv('<path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12"/>'),
+    kotakMasuk: sv('<path d="M3 13.5 5.6 5.4A2 2 0 0 1 7.5 4h9a2 2 0 0 1 1.9 1.4l2.6 8.1V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/>'),
+    riwayat: sv('<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/>'),
+    pengguna: sv('<circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c.7-3.7 3.3-5.7 6.5-5.7 1.3 0 2.5.3 3.5.9"/><circle cx="17.5" cy="17" r="2.2"/><path d="M17.5 13.3v1.5M17.5 19.2v1.5M21.2 17h-1.5M15.3 17h-1.5"/>'),
+    gerigi: sv('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    log: sv('<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'),
+    lonceng: sv('<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>'),
+    garisTiga: sv('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    ciut: sv('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M15.5 10 13.5 12l2 2"/>'),
+    lebar: sv('<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16M13.5 10l2 2-2 2"/>'),
+    turun: sv('<path d="m6 9 6 6 6-6"/>'),
+    luar: sv('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>'),
+    cari: sv('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>'),
+    ubah: sv('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
+    silang: sv('<path d="M6 6l12 12M18 6 6 18"/>')
+  });
+
+  // ---------- Peta menu ----------
+  const GRUP = [
+    { id: 'dasbor', t: 'Dashboard', item: [{ r: '', t: 'Dashboard', ik: 'dasbor' }] },
+    { id: 'data', t: 'Manajemen Data', item: [
+      { r: 'anggota', t: 'Anggota', ik: 'orang', sub: [{ r: 'anggota', t: 'Daftar anggota' }, { r: 'data', t: 'Tambah & perbaiki data' }] },
+      { r: 'akun', t: 'Akun Keluarga', ik: 'akun', lencana: 'akun' },
+      { r: 'silsilah', t: 'Silsilah Keluarga', ik: 'pohon' },
+      { r: 'garis', t: 'Garis Keturunan', ik: 'garis' }] },
+    { id: 'konten', t: 'Konten', item: [
+      { r: 'galeri', t: 'Galeri', ik: 'galeri' }, { r: 'agenda', t: 'Agenda', ik: 'agenda' },
+      { r: 'kabar', t: 'Kabar', ik: 'kabar' }, { r: 'arsip', t: 'Arsip', ik: 'arsip' }] },
+    { id: 'setuju', t: 'Persetujuan', item: [
+      { r: 'usulan', t: 'Usulan Masuk', ik: 'kotakMasuk', lencana: 'usulan' },
+      { r: 'riwayat', t: 'Riwayat Persetujuan', ik: 'riwayat' }] },
+    { id: 'sistem', t: 'Sistem', item: [
+      { r: 'pengguna', t: 'Manajemen Pengguna', ik: 'pengguna' }, { r: 'hak-akses', t: 'Hak Akses', ik: 'perisai' },
+      { r: 'log', t: 'Log Aktivitas', ik: 'log' }, { r: 'pengaturan', t: 'Pengaturan', ik: 'gerigi' }] }
+  ];
+  /** Rute lama #/kelola/<tab> → rute admin. */
+  const ALIH = { '': 'usulan', usulan: 'usulan', anggota: 'anggota', akun: 'akun', galeri: 'galeri', agenda: 'agenda', kabar: 'kabar', arsip: 'arsip', riwayat: 'log', pengaturan: 'pengaturan' };
+
+  // ---------- Simpan preferensi tampilan ----------
+  const pref = {
+    baca(k, d) { try { const v = localStorage.getItem('kiem_adm_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    tulis(k, v) { try { localStorage.setItem('kiem_adm_' + k, JSON.stringify(v)); } catch (e) { /* abaikan */ } }
+  };
+
+  const tab = () => K.Kelola.TAB_FN;
+  const jumlah = (k) => { const n = K.S.notifAdmin || {}; return (n[k] || []).length; };
+
+  // ================= Definisi halaman =================
+  const HAL = {
+    '': { judul: 'Dashboard', grup: 'Dashboard', desk: 'Ringkasan keadaan silsilah dan hal yang perlu ditindaklanjuti.', isi: dasbor },
+    anggota: { judul: 'Daftar Anggota', grup: 'Manajemen Data', induk: 'Anggota', desk: 'Seluruh orang di silsilah beserta pasangannya. Cari, saring, ubah, atau hapus data.',
+      aksi: [['Tambah anggota', '#kTambah', 'plus']], statistik: statAnggota, isi: (w) => tab().anggota(w) },
+    data: { judul: 'Tambah & Perbaiki Data', grup: 'Manajemen Data', induk: 'Anggota', desk: 'Formulir lengkap untuk menambah orang, memperbaiki data, atau menghapus data ganda. Perubahan admin langsung diterapkan.',
+      isi: (w, r) => sematan(w, (m) => K.HALAMAN.usulan(m, r)) },
+    akun: { judul: 'Akun Keluarga', grup: 'Manajemen Data', desk: 'Pendaftaran yang menunggu persetujuan dan seluruh akun yang bisa masuk ke situs.',
+      aksi: [['Buat akun', '#aTambah', 'plus']], cari: true, isi: (w) => tab().akun(w) },
+    silsilah: { judul: 'Silsilah Keluarga', grup: 'Manajemen Data', desk: 'Pohon silsilah lengkap. Ketuk kartu untuk membuka profil, mengubah data, atau menambah anak.',
+      aksi: [['Tambah anggota', tambahAnggota, 'plus'], ['Unduh / cetak', () => window.Ekspor && Ekspor.buka(), 'unduh', 'garis']], isi: silsilah },
+    garis: { judul: 'Garis Keturunan', grup: 'Manajemen Data', desk: 'Telusuri jalur seseorang sampai leluhur dan periksa hubungan kekerabatan dua orang.',
+      isi: (w, r) => sematan(w, (m) => K.HALAMAN.garis(m, r)) },
+    galeri: { judul: 'Galeri', grup: 'Konten', desk: 'Foto kegiatan keluarga untuk Beranda dan halaman Arsip.', aksi: [['Tambah foto', '#fTambah', 'plus']], cari: true,
+      statistik: () => statKonten(K.S.galeri, 'foto'), isi: (w) => tab().galeri(w) },
+    agenda: { judul: 'Agenda', grup: 'Konten', desk: 'Haul, pertemuan, dan acara keluarga beserta konfirmasi kehadiran.', aksi: [['Tambah agenda', '#aTambahAg', 'plus']], cari: true,
+      statistik: statAgenda, isi: (w) => tab().agenda(w) },
+    kabar: { judul: 'Kabar', grup: 'Konten', desk: 'Kabar kelahiran, pernikahan, berita duka, dan pengumuman.', aksi: [['Tulis kabar', '#kbTambah', 'plus']], cari: true,
+      statistik: () => statKonten(K.S.kabar, 'kabar'), isi: (w) => tab().kabar(w) },
+    arsip: { judul: 'Arsip', grup: 'Konten', desk: 'Kisah, foto lama, dan catatan sejarah keluarga.', aksi: [['Tambah arsip', '#rTambah', 'plus']], cari: true,
+      statistik: () => statKonten(K.S.arsip, 'arsip'), isi: (w) => tab().arsip(w) },
+    usulan: { judul: 'Usulan Masuk', grup: 'Persetujuan', desk: 'Usulan tambah, perbaiki, dan hapus data dari anggota keluarga yang menunggu keputusan Anda.', cari: true,
+      isi: (w, r) => tab().usulan(w, { q: { status: 'menunggu' } }, { pilihan: [] }) },
+    riwayat: { judul: 'Riwayat Persetujuan', grup: 'Persetujuan', desk: 'Usulan yang sudah disetujui atau ditolak, lengkap dengan siapa yang memprosesnya.', cari: true,
+      isi: (w, r) => tab().usulan(w, { q: { status: ['disetujui', 'ditolak', 'semua'].indexOf(r.q.status) > -1 ? r.q.status : 'disetujui' } }, { dasar: '#/admin/riwayat', pilihan: ['disetujui', 'ditolak', 'semua'] }) },
+    pengguna: { judul: 'Manajemen Pengguna', grup: 'Sistem', desk: 'Administrator yang dapat membuka panel ini. Tambah admin dari akun keluarga yang sudah aktif.',
+      aksi: [['Tambah admin', tambahAdmin, 'plus']], isi: pengguna },
+    'hak-akses': { judul: 'Hak Akses', grup: 'Sistem', desk: 'Apa saja yang bisa dilakukan tamu, anggota keluarga, dan admin.', isi: hakAkses },
+    log: { judul: 'Log Aktivitas', grup: 'Sistem', desk: 'Jejak setiap perubahan data: siapa, kapan, dan apa yang diubah.', isi: (w) => tab().riwayat(w) },
+    pengaturan: { judul: 'Pengaturan', grup: 'Sistem', desk: 'Identitas situs, leluhur pangkal pohon, akses tamu, kontak, dan kartu makam.', isi: (w) => tab().pengaturan(w) },
+    profil: { judul: 'Akun Saya', grup: 'Akun', desk: 'Data akun Anda dan penggantian PIN.', isi: (w) => sematan(w, (m) => K.HALAMAN.akun(m)) }
+  };
+
+  // ================= Kerangka (shell) =================
+  function itemAktif(sub) {
+    for (const g of GRUP) for (const it of g.item) {
+      if (it.r === sub) return { g, it };
+      if (it.sub && it.sub.some((s) => s.r === sub)) return { g, it };
+    }
+    return null;
+  }
+
+  function navHtml(sub) {
+    const tutupGrup = pref.baca('grup', {});
+    const aktif = itemAktif(sub);
+    return GRUP.map((g) => {
+      const tertutup = tutupGrup[g.id] && !(aktif && aktif.g === g);
+      const isiItem = g.item.map((it) => {
+        const kini = aktif && aktif.it === it;
+        const n = it.lencana ? jumlah(it.lencana) : 0;
+        const lc = n ? '<span class="adm-lencana" data-lencana="' + it.lencana + '">' + n + '</span>' : '<span class="adm-lencana" data-lencana="' + (it.lencana || '') + '" hidden></span>';
+        if (!it.sub) {
+          return '<li><a href="#/admin' + (it.r ? '/' + it.r : '') + '" class="adm-tautan' + (kini ? ' aktif' : '') + '"' + (kini ? ' aria-current="page"' : '') + ' title="' + esc(it.t) + '">' + IK[it.ik] + '<span class="adm-teks">' + esc(it.t) + '</span>' + (it.lencana ? lc : '') + '</a></li>';
+        }
+        const buka = kini || pref.baca('sub_' + it.r, false);
+        return '<li class="adm-induk' + (buka ? ' buka' : '') + '"><div class="adm-induk-baris"><a href="#/admin/' + it.sub[0].r + '" class="adm-tautan' + (kini ? ' aktif' : '') + '" title="' + esc(it.t) + '">' + IK[it.ik] + '<span class="adm-teks">' + esc(it.t) + '</span></a>' +
+          '<button class="adm-buka-sub" data-sub="' + it.r + '" aria-expanded="' + buka + '" aria-label="Submenu ' + esc(it.t) + '">' + IK.turun + '</button></div>' +
+          '<ul class="adm-sub">' + it.sub.map((s) => '<li><a href="#/admin/' + s.r + '" class="' + (s.r === sub ? 'aktif' : '') + '"' + (s.r === sub ? ' aria-current="page"' : '') + '>' + esc(s.t) + '</a></li>').join('') + '</ul></li>';
+      }).join('');
+      if (g.id === 'dasbor') return '<ul class="adm-grup-isi adm-grup-tunggal">' + isiItem + '</ul>';
+      return '<div class="adm-grup' + (tertutup ? ' tutup' : '') + '"><button class="adm-grup-judul" data-grup="' + g.id + '" aria-expanded="' + !tertutup + '"><span>' + esc(g.t) + '</span>' + IK.turun + '</button><ul class="adm-grup-isi">' + isiItem + '</ul></div>';
+    }).join('');
+  }
+
+  function remah(h) {
+    const b = ['<a href="#/admin">Admin</a>'];
+    if (h.grup && h.grup !== 'Dashboard') b.push('<span>' + esc(h.grup) + '</span>');
+    if (h.induk) b.push('<span>' + esc(h.induk) + '</span>');
+    if (h.judul !== 'Dashboard') b.push('<span aria-current="page">' + esc(h.judul) + '</span>');
+    else b.push('<span aria-current="page">Dashboard</span>');
+    return b.join('<i aria-hidden="true">/</i>');
+  }
+
+  function kepalaKananHtml() {
+    const me = Sesi.me || {};
+    const n = jumlah('usulan') + jumlah('akun');
+    return '<a class="adm-ikon-tombol" href="#/" title="Lihat situs publik" aria-label="Lihat situs publik">' + IK.luar + '<span class="adm-teks-lebar">Lihat situs</span></a>' +
+      '<div class="adm-tarik"><button class="adm-ikon-tombol adm-lonceng" id="admLonceng" aria-haspopup="true" aria-expanded="false" aria-label="Notifikasi' + (n ? ', ' + n + ' perlu ditinjau' : '') + '">' + IK.lonceng + '<span class="adm-titik" ' + (n ? '' : 'hidden') + '>' + n + '</span></button><div class="adm-menu-tarik" id="admNotif" hidden></div></div>' +
+      '<div class="adm-tarik"><button class="adm-profil" id="admProfil" aria-haspopup="true" aria-expanded="false">' + avatar({ nama: me.nama || 'Admin', jk: '' }) + '<span class="adm-profil-teks"><b>' + esc((me.nama || 'Admin').split(' ').slice(0, 2).join(' ')) + '</b><small>Administrator</small></span>' + IK.turun + '</button>' +
+      '<div class="adm-menu-tarik" id="admProfilMenu" hidden><div class="adm-menu-kepala">' + avatar({ nama: me.nama || 'Admin', jk: '' }) + '<div><b>' + esc(me.nama || '') + '</b><small>' + esc(me.no_hp || '') + '</small></div></div>' +
+      '<a href="#/admin/profil">' + IK.kunci + 'Akun saya & ganti PIN</a><a href="#/">' + IK.luar + 'Lihat situs publik</a><button data-keluar>' + IK.keluar + 'Keluar</button></div></div>' +
+      '<button class="adm-keluar" data-keluar title="Keluar">' + IK.keluar + '<span class="adm-teks-lebar">Keluar</span></button>';
+  }
+
+  function notifHtml() {
+    const nU = (K.S.notifAdmin || {}).usulan || [], nA = (K.S.notifAdmin || {}).akun || [];
+    if (!nU.length && !nA.length) return '<div class="adm-menu-kepala"><div><b>Notifikasi</b><small>Semua sudah ditinjau</small></div></div><p class="adm-kosong-kecil">' + IK.centang + 'Tidak ada yang menunggu keputusan Anda.</p>';
+    return '<div class="adm-menu-kepala"><div><b>Notifikasi</b><small>' + (nU.length + nA.length) + ' perlu ditinjau</small></div></div>' +
+      (nU.length ? '<a href="#/admin/usulan">' + IK.kotakMasuk + '<span><b>' + nU.length + ' usulan data</b><small>' + esc(nU.slice(0, 2).map((u) => u.nama_pengusul).join(', ')) + (nU.length > 2 ? ', …' : '') + '</small></span></a>' : '') +
+      (nA.length ? '<a href="#/admin/akun">' + IK.akun + '<span><b>' + nA.length + ' pendaftaran akun</b><small>' + esc(nA.slice(0, 2).map((a) => a.nama).join(', ')) + (nA.length > 2 ? ', …' : '') + '</small></span></a>' : '');
+  }
+
+  /** Perbarui lencana & lonceng tanpa menggambar ulang halaman. */
+  function perbaruiLencana() {
+    if (!document.body.classList.contains('mode-admin')) return;
+    $$('[data-lencana]').forEach((el) => { const k = el.dataset.lencana; const n = k ? jumlah(k) : 0; el.textContent = n; el.hidden = !n; });
+    const n = jumlah('usulan') + jumlah('akun'), t = $('.adm-lonceng .adm-titik');
+    if (t) { t.textContent = n; t.hidden = !n; }
+    const m = $('#admNotif'); if (m) m.innerHTML = notifHtml();
+  }
+
+  function tampil(main, r) {
+    // Rute lama /kelola → /admin
+    if (r.nama === 'kelola') { location.replace('#/admin/' + (ALIH[r.sub] || '')); return; }
+    if (!Sesi.token) { location.replace('#/masuk?ke=' + encodeURIComponent(location.hash)); return; }
+    if (!Sesi.admin) {
+      document.body.classList.remove('mode-admin');
+      main.innerHTML = '<div class="wadah bagian"><div class="kartu kosong" style="max-width:560px;margin:0 auto">' + IK.perisai + '<h3>Akses ditolak</h3><p>Panel administrasi hanya untuk admin keluarga. Bila Anda perlu mengubah data, kirim usulan lewat menu Akun.</p><a class="tombol" href="#/">Kembali ke Beranda</a></div></div>';
+      return;
+    }
+    const sub = HAL[r.sub] ? r.sub : '';
+    const h = HAL[sub];
+    const ciut = pref.baca('ciut', false);
+    document.body.classList.toggle('adm-ciut', !!ciut);
+    document.title = h.judul + ' · Panel Administrasi KIEM';
+    main.innerHTML = '<div class="adm">' +
+      '<header class="adm-kepala">' +
+        '<button class="adm-ikon-tombol adm-hamburger" id="admLaci" aria-label="Buka menu" aria-controls="admSisi" aria-expanded="false">' + IK.garisTiga + '</button>' +
+        '<a class="adm-merek" href="#/admin"><img src="assets/logo.png" alt="" width="36" height="36"><span><strong>KIEM</strong><small>Panel Administrasi</small></span></a>' +
+        '<nav class="adm-remah adm-remah-kepala" aria-label="Lokasi halaman">' + remah(h) + '</nav>' +
+        (API.DEMO ? '<span class="adm-demo" title="Data contoh, belum terhubung ke Google Sheets">Mode contoh</span>' : '') +
+        '<div class="adm-kepala-kanan">' + kepalaKananHtml() + '</div>' +
+      '</header>' +
+      '<aside class="adm-sisi" id="admSisi" aria-label="Menu administrasi"><nav class="adm-nav">' + navHtml(sub) + '</nav>' +
+        '<div class="adm-sisi-kaki"><button class="adm-ciutkan" id="admCiut" aria-pressed="' + !!ciut + '">' + (ciut ? IK.lebar : IK.ciut) + '<span class="adm-teks">Ciutkan menu</span></button>' +
+        '<small class="adm-teks">KIEM v' + esc((window.KIEM_VERSI || {}).versi || '') + '</small></div></aside>' +
+      '<div class="adm-tirai" id="admTirai" hidden></div>' +
+      '<div class="adm-utama"><div class="adm-isi">' +
+        '<div class="adm-judul"><div><nav class="adm-remah adm-remah-isi" aria-label="Lokasi halaman">' + remah(h) + '</nav><h1>' + esc(h.judul) + '</h1><p>' + esc(h.desk) + '</p></div>' +
+        '<div class="adm-aksi">' + (h.aksi || []).map((a, i) => '<button class="tombol ' + (a[3] === 'garis' ? 'garis' : '') + '" data-aksi-hal="' + i + '">' + (IK[a[2]] || '') + esc(a[0]) + '</button>').join('') + '</div></div>' +
+        (h.statistik ? '<div class="adm-stat" id="admStat">' + h.statistik().map(kartuStat).join('') + '</div>' : '') +
+        (h.cari ? '<div class="adm-alat"><label class="adm-cari">' + IK.cari + '<input type="search" class="input" id="admCari" placeholder="Cari di halaman ini…" aria-label="Cari di halaman ini"></label><span class="adm-info" id="admInfo"></span></div>' : '') +
+        '<div id="admHal" class="adm-hal adm-hal-' + (sub || 'dasbor') + '"><div class="adm-kerangka"><div class="kerangka" style="height:110px"></div><div class="kerangka" style="height:220px"></div></div></div>' +
+      '</div></div></div>';
+
+    ikatShell(h);
+    const w = $('#admHal');
+    Promise.resolve(h.isi(w, r)).catch((e) => { w.innerHTML = '<div class="kartu kosong">Terjadi kesalahan: ' + esc(e.message) + '</div>'; });
+    pasangDaftar(w, h);
+  }
+
+  function ikatShell(h) {
+    // Aksi kontekstual di judul halaman
+    $$('[data-aksi-hal]').forEach((b) => b.addEventListener('click', () => {
+      const a = h.aksi[Number(b.dataset.aksiHal)];
+      if (typeof a[1] === 'function') return a[1]();
+      const t = $('#admHal ' + a[1]); if (t) t.click(); else notif('Tunggu sebentar, halaman masih dimuat.');
+    }));
+    // Ciutkan bilah sisi (desktop/tablet)
+    $('#admCiut').onclick = () => { const c = !document.body.classList.contains('adm-ciut'); pref.tulis('ciut', c); document.body.classList.toggle('adm-ciut', c); $('#admCiut').innerHTML = (c ? IK.lebar : IK.ciut) + '<span class="adm-teks">Ciutkan menu</span>'; $('#admCiut').setAttribute('aria-pressed', c); };
+    // Laci ponsel
+    const laci = (buka) => { document.body.classList.toggle('adm-laci-buka', buka); $('#admTirai').hidden = !buka; $('#admLaci').setAttribute('aria-expanded', buka); if (buka) { const a = $('.adm-sisi a'); if (a) a.focus(); } };
+    $('#admLaci').onclick = () => laci(!document.body.classList.contains('adm-laci-buka'));
+    $('#admTirai').onclick = () => laci(false);
+    $('#admSisi').addEventListener('click', (e) => { if (e.target.closest('a')) laci(false); });
+    // Kelompok & submenu
+    $('#admSisi').addEventListener('click', (e) => {
+      const g = e.target.closest('[data-grup]');
+      if (g) { const box = g.parentElement, t = !box.classList.contains('tutup'); box.classList.toggle('tutup', t); g.setAttribute('aria-expanded', !t); const s = pref.baca('grup', {}); s[g.dataset.grup] = t; pref.tulis('grup', s); }
+      const sb = e.target.closest('[data-sub]');
+      if (sb) { const li = sb.closest('.adm-induk'), b = !li.classList.contains('buka'); li.classList.toggle('buka', b); sb.setAttribute('aria-expanded', b); pref.tulis('sub_' + sb.dataset.sub, b); }
+    });
+    // Menu tarik (lonceng & profil)
+    const tarik = (tombol, menu, isi) => {
+      tombol.onclick = (e) => {
+        e.stopPropagation();
+        const buka = menu.hidden;
+        $$('.adm-menu-tarik').forEach((m) => { m.hidden = true; }); $$('.adm-tarik > button').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+        if (buka) { if (isi) menu.innerHTML = isi(); menu.hidden = false; tombol.setAttribute('aria-expanded', 'true'); }
+      };
+    };
+    tarik($('#admLonceng'), $('#admNotif'), notifHtml);
+    tarik($('#admProfil'), $('#admProfilMenu'));
+    $$('[data-keluar]').forEach((b) => b.addEventListener('click', keluar));
+  }
+
+  async function keluar() {
+    if (!(await konfirmasi('Keluar dari panel?', 'Anda akan keluar dari akun admin di perangkat ini.', 'Keluar'))) return;
+    Sesi.keluar(); K.S.siap = false; K.S.lencanaAdmin = 0; K.S.notifAdmin = {};
+    document.body.classList.remove('mode-admin', 'adm-laci-buka');
+    notif('Anda sudah keluar.'); location.hash = '#/'; K.muatData();
+  }
+
+  // Tutup menu tarik & laci: klik di luar, Esc, pindah halaman
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.adm-tarik')) { $$('.adm-menu-tarik').forEach((m) => { m.hidden = true; }); $$('.adm-tarik > button').forEach((b) => b.setAttribute('aria-expanded', 'false')); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !document.body.classList.contains('mode-admin')) return;
+    $$('.adm-menu-tarik').forEach((m) => { m.hidden = true; });
+    if (document.body.classList.contains('adm-laci-buka')) { document.body.classList.remove('adm-laci-buka'); const t = $('#admTirai'); if (t) t.hidden = true; }
+  });
+  window.addEventListener('hashchange', () => document.body.classList.remove('adm-laci-buka'));
+
+  /** Di dalam panel, tautan ke halaman publik dialihkan ke padanannya di panel. */
+  const PADANAN = { pohon: 'silsilah', garis: 'garis', usulan: 'data', keluarga: 'anggota', kelola: '', akun: 'profil' };
+  document.addEventListener('click', (e) => {
+    if (!document.body.classList.contains('mode-admin')) return;
+    const a = e.target.closest('a[href^="#/"]'); if (!a || a.closest('.adm-kepala')) return;
+    const m = /^#\/([a-z]+)(\/[^?]*)?(\?.*)?$/.exec(a.getAttribute('href')); if (!m || !(m[1] in PADANAN)) return;
+    let tujuan = PADANAN[m[1]];
+    if (m[1] === 'kelola') tujuan = ALIH[(m[2] || '').replace('/', '')] || '';
+    a.setAttribute('href', '#/admin' + (tujuan ? '/' + tujuan : '') + (m[3] || ''));
+  }, true);
+
+  // ================= Daftar: pencarian + paginasi otomatis =================
+  /** Memasang paginasi pada setiap tabel/daftar kartu di area kerja, dan pencarian bila diaktifkan. */
+  function pasangDaftar(akar, h) {
+    const cariEl = $('#admCari');
+    const daftar = new Map();
+    function kandidat() {
+      return $$('table.tabel > tbody, .daftar-tumpuk, .kisi-foto', akar).filter((el) => !el.closest('.modal') && !el.closest('#uSaya') && !el.closest('.adm-tanpa-hal') && !el.closest('.adm-sematan'));
+    }
+    function terapkan(el) {
+      let st = daftar.get(el);
+      if (!st) { st = { hal: 1 }; daftar.set(el, st); new MutationObserver(() => { st.hal = 1; terapkan(el); }).observe(el, { childList: true }); }
+      const per = el.tagName === 'TBODY' ? 20 : el.classList.contains('kisi-foto') ? 12 : 8;
+      const semua = Array.from(el.children).filter((x) => !x.classList.contains('kosong'));
+      const q = cariEl ? cariEl.value.toLowerCase().trim() : '';
+      const cocok = semua.filter((x) => !q || x.textContent.toLowerCase().indexOf(q) > -1);
+      const jmlHal = Math.max(1, Math.ceil(cocok.length / per));
+      st.hal = Math.min(st.hal, jmlHal);
+      semua.forEach((x) => { x.hidden = true; });
+      cocok.slice((st.hal - 1) * per, st.hal * per).forEach((x) => { x.hidden = false; });
+      // posisi bilah halaman: setelah tabel-wadah untuk tabel
+      const jangkar = el.tagName === 'TBODY' ? el.closest('.tabel-wadah') || el.closest('table') : el;
+      let bilah = jangkar.nextElementSibling && jangkar.nextElementSibling.classList.contains('adm-halaman') ? jangkar.nextElementSibling : null;
+      if (!bilah) { bilah = document.createElement('nav'); bilah.className = 'adm-halaman'; bilah.setAttribute('aria-label', 'Halaman daftar'); jangkar.after(bilah); }
+      if (q && !cocok.length && semua.length) {
+        bilah.innerHTML = '<div class="adm-kosong-cari">' + IK.cari + 'Tidak ada yang cocok dengan “' + esc(q) + '”.</div>';
+        if (el.tagName === 'TBODY') jangkar.hidden = true;
+        return;
+      }
+      if (el.tagName === 'TBODY') jangkar.hidden = false;
+      if (cocok.length <= per) { bilah.innerHTML = cocok.length > 3 ? '<span class="adm-hal-info">' + cocok.length + ' data</span>' : ''; return; }
+      const awal = (st.hal - 1) * per + 1, akhir = Math.min(st.hal * per, cocok.length);
+      const nomor = [];
+      for (let i = 1; i <= jmlHal; i++) if (i === 1 || i === jmlHal || Math.abs(i - st.hal) <= 1) nomor.push(i); else if (nomor[nomor.length - 1] !== '…') nomor.push('…');
+      bilah.innerHTML = '<span class="adm-hal-info">Menampilkan ' + awal + '–' + akhir + ' dari ' + cocok.length + '</span><div class="adm-hal-tombol">' +
+        '<button data-hal="' + (st.hal - 1) + '"' + (st.hal === 1 ? ' disabled' : '') + ' aria-label="Halaman sebelumnya">‹</button>' +
+        nomor.map((n) => n === '…' ? '<span>…</span>' : '<button data-hal="' + n + '"' + (n === st.hal ? ' class="aktif" aria-current="page"' : '') + '>' + n + '</button>').join('') +
+        '<button data-hal="' + (st.hal + 1) + '"' + (st.hal === jmlHal ? ' disabled' : '') + ' aria-label="Halaman berikutnya">›</button></div>';
+      bilah.onclick = (e) => { const b = e.target.closest('[data-hal]'); if (!b || b.disabled) return; st.hal = Number(b.dataset.hal); terapkan(el); jangkar.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    }
+    function pindai() { kandidat().forEach((el) => terapkan(el)); }
+    new MutationObserver(() => { kandidat().forEach((el) => { if (!daftar.has(el)) terapkan(el); }); }).observe(akar, { childList: true, subtree: true });
+    if (cariEl) cariEl.addEventListener('input', () => { daftar.forEach((st) => { st.hal = 1; }); pindai(); });
+    pindai();
+  }
+
+  // ================= Halaman: Dashboard =================
+  function kartuStat(s) {
+    return '<a class="adm-statk' + (s.nada ? ' ' + s.nada : '') + '"' + (s.h ? ' href="' + s.h + '"' : '') + '><span class="adm-statk-ikon">' + (IK[s.ik] || '') + '</span><span class="adm-statk-teks"><small>' + esc(s.label) + '</small><b>' + esc(String(s.nilai)) + '</b>' + (s.ket ? '<em>' + esc(s.ket) + '</em>' : '') + '</span></a>';
+  }
+  function statAnggota() {
+    const st = Sil.statistik();
+    return [{ ik: 'orang', label: 'Total tercatat', nilai: st.total, ket: st.keturunan + ' keturunan langsung' }, { ik: 'centang', label: 'Masih hidup', nilai: st.hidup, ket: 'dari ' + st.total + ' orang' },
+      { ik: 'riwayat', label: 'Telah wafat', nilai: st.wafat, ket: 'Alm. / Almh.' }, { ik: 'pohon', label: 'Generasi', nilai: st.generasi, ket: 'dari leluhur' }];
+  }
+  function statKonten(l, satuan) {
+    l = l || [];
+    const tersembunyi = l.filter((x) => x.tampil === 'tidak').length, keluarga = l.filter((x) => x.akses === 'keluarga').length;
+    return [{ ik: satuan === 'foto' ? 'galeri' : satuan === 'kabar' ? 'kabar' : 'arsip', label: 'Total ' + satuan, nilai: l.length },
+      { ik: 'mata', label: 'Tampil', nilai: l.length - tersembunyi, ket: tersembunyi ? tersembunyi + ' disembunyikan' : 'semua tampil' },
+      { ik: 'kunci', label: 'Khusus keluarga', nilai: keluarga, ket: 'perlu masuk untuk melihat' }];
+  }
+  function hariIni() { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function statAgenda() {
+    const l = K.S.agenda || [], kini = hariIni();
+    const datang = l.filter((a) => String(a.tanggal) >= kini).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+    return [{ ik: 'agenda', label: 'Total agenda', nilai: l.length }, { ik: 'riwayat', label: 'Akan datang', nilai: datang.length, ket: datang[0] ? 'terdekat ' + KartuBeranda.tglPanjang(datang[0].tanggal) : 'belum ada' },
+      { ik: 'orang', label: 'Konfirmasi hadir', nilai: l.reduce((n, a) => n + (Number(a.hadir) || 0), 0), ket: 'seluruh agenda' }];
+  }
+
+  async function dasbor(w) {
+    const me = Sesi.me || {}, st = Sil.statistik(), kini = hariIni();
+    const datang = (K.S.agenda || []).filter((a) => String(a.tanggal) >= kini).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+    const jam = new Date().getHours(), salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
+    w.innerHTML = '<div class="adm-sapa"><div><b>' + salam + ', ' + esc((me.nama || '').split(' ')[0]) + '.</b><span>' + esc(KartuBeranda.tglPanjang(kini)) + '</span></div><a class="tombol garis kecil" href="#/">' + IK.luar + 'Buka situs publik</a></div>' +
+      '<div class="adm-stat" id="dStat">' + [
+        { ik: 'orang', label: 'Anggota tercatat', nilai: st.total, ket: st.hidup + ' hidup · ' + st.wafat + ' wafat', h: '#/admin/anggota' },
+        { ik: 'kotakMasuk', label: 'Usulan menunggu', nilai: '…', ket: 'memuat', h: '#/admin/usulan', nada: 'emas' },
+        { ik: 'akun', label: 'Pendaftaran akun', nilai: '…', ket: 'memuat', h: '#/admin/akun' },
+        { ik: 'agenda', label: 'Agenda mendatang', nilai: datang.length, ket: datang[0] ? KartuBeranda.tglPanjang(datang[0].tanggal) : 'belum ada agenda', h: '#/admin/agenda' }].map(kartuStat).join('') + '</div>' +
+      '<div class="adm-kisi-2">' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.kotakMasuk + 'Perlu tindakan</h2><a href="#/admin/usulan">Lihat semua</a></div><div id="dTindak"><div class="kerangka" style="height:150px"></div></div></section>' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.log + 'Aktivitas terbaru</h2><a href="#/admin/log">Log lengkap</a></div><div id="dLog"><div class="kerangka" style="height:150px"></div></div></section>' +
+      '</div>' +
+      '<div class="adm-kisi-3">' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.pohon + 'Sebaran per generasi</h2><a href="#/admin/silsilah">Pohon</a></div>' + sebaranGenerasi() + '</section>' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.galeri + 'Konten situs</h2></div><ul class="adm-ringkas">' +
+          [['galeri', 'Foto galeri', (K.S.galeri || []).length, '#/admin/galeri'], ['kabar', 'Kabar keluarga', (K.S.kabar || []).length, '#/admin/kabar'], ['arsip', 'Arsip sejarah', (K.S.arsip || []).length, '#/admin/arsip'], ['agenda', 'Agenda', (K.S.agenda || []).length, '#/admin/agenda']]
+            .map((x) => '<li><a href="' + x[3] + '">' + IK[x[0]] + '<span>' + x[1] + '</span><b>' + x[2] + '</b></a></li>').join('') + '</ul></section>' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.plus + 'Pintasan</h2></div><div class="adm-pintasan">' +
+          [['orang', 'Tambah anggota', '#/admin/anggota', 'tambah'], ['kabar', 'Tulis kabar', '#/admin/kabar'], ['agenda', 'Buat agenda', '#/admin/agenda'], ['galeri', 'Unggah foto', '#/admin/galeri'], ['akun', 'Buat akun', '#/admin/akun'], ['gerigi', 'Pengaturan', '#/admin/pengaturan']]
+            .map((x) => '<a href="' + x[2] + '"' + (x[3] ? ' data-pintas="tambah"' : '') + '>' + IK[x[0]] + '<span>' + x[1] + '</span></a>').join('') + '</div></section>' +
+      '</div>';
+    const pt = $('[data-pintas]', w); if (pt) pt.addEventListener('click', (e) => { e.preventDefault(); tambahAnggota(); });
+
+    const [u, a, lg] = await Promise.all([API.panggil('usulan.daftar', { status: 'menunggu' }), API.panggil('akun.daftar'), API.panggil('log.daftar', { batas: 60 })]);
+    if (!$('#dStat')) return;
+    const lu = u.success ? u.data.usulan : [], la = a.success ? a.data.akun.filter((x) => x.status === 'menunggu') : [];
+    K.S.notifAdmin = { usulan: lu, akun: la }; K.S.lencanaAdmin = lu.length + la.length; perbaruiLencana();
+    const kartu = $$('.adm-statk', $('#dStat'));
+    kartu[1].outerHTML = kartuStat({ ik: 'kotakMasuk', label: 'Usulan menunggu', nilai: lu.length, ket: lu.length ? 'perlu keputusan Anda' : 'semua sudah diproses', h: '#/admin/usulan', nada: lu.length ? 'emas' : '' });
+    kartu[2].outerHTML = kartuStat({ ik: 'akun', label: 'Pendaftaran akun', nilai: la.length, ket: a.success ? a.data.akun.filter((x) => x.status === 'aktif').length + ' akun aktif' : '', h: '#/admin/akun', nada: la.length ? 'emas' : '' });
+    const J = K.Kelola.JENIS;
+    const tindak = lu.slice(0, 4).map((x) => { const t = Sil.get(x.target_id); return '<li><span class="adm-tanda ' + (x.jenis === 'hapus' ? 'merah' : 'emas') + '">' + IK.kotakMasuk + '</span><div><b>' + esc(J[x.jenis] + ': ' + (x.jenis === 'tambah' ? (x.data.nama || '—') : (t ? t.nama : x.target_id))) + '</b><small>oleh ' + esc(x.nama_pengusul) + ' · ' + esc(x.tanggal) + '</small></div><a class="tombol kecil" href="#/admin/usulan">Tinjau</a></li>'; })
+      .concat(la.slice(0, 3).map((x) => '<li><span class="adm-tanda">' + IK.akun + '</span><div><b>' + esc(x.nama) + ' mendaftar</b><small>' + esc(x.no_hp) + ' · ' + esc(x.dibuat) + '</small></div><a class="tombol garis kecil" href="#/admin/akun">Periksa</a></li>'));
+    $('#dTindak').innerHTML = tindak.length ? '<ul class="adm-daftar-ringkas">' + tindak.join('') + '</ul>' : '<div class="adm-kosong">' + IK.centang + '<b>Semua beres</b><span>Tidak ada usulan atau pendaftaran yang menunggu.</span></div>';
+    const AKSI = K.Kelola.AKSI;
+    const lgs = lg.success ? lg.data.log.filter((x) => x.aksi !== 'MASUK').slice(0, 6) : [];
+    $('#dLog').innerHTML = lgs.length ? '<ul class="adm-linimasa">' + lgs.map((x) => { const ak = AKSI[x.aksi] || [x.aksi, 'abu']; return '<li><span class="adm-linimasa-titik ' + ak[1] + '"></span><div><b>' + esc(x.nama || x.no_hp) + '</b> <span class="lencana ' + ak[1] + '">' + esc(ak[0]) + '</span><small>' + esc(x.waktu) + '</small></div></li>'; }).join('') + '</ul>'
+      : '<div class="adm-kosong">' + IK.log + '<b>Belum ada aktivitas</b><span>Perubahan data akan tercatat di sini.</span></div>';
+  }
+  function sebaranGenerasi() {
+    const per = {};
+    Sil.daftar.forEach((p) => { if (p.gen) per[p.gen] = (per[p.gen] || 0) + 1; });
+    const g = Object.keys(per).map(Number).sort((a, b) => a - b), maks = Math.max(1, ...g.map((x) => per[x]));
+    if (!g.length) return '<div class="adm-kosong">' + IK.pohon + '<b>Belum ada data</b></div>';
+    return '<ul class="adm-batang">' + g.map((x) => '<li><span>Gen ' + x + '</span><i><em style="width:' + Math.round(per[x] / maks * 100) + '%"></em></i><b>' + per[x] + '</b></li>').join('') + '</ul>';
+  }
+
+  // ================= Halaman: Silsilah (pohon di dalam panel) =================
+  function silsilah(w, r) {
+    w.innerHTML = '<div class="adm-pohon"></div>';
+    K.HALAMAN.pohon($('.adm-pohon', w), r);
+  }
+  function tambahAnggota() {
+    K.Kelola.modalAnggota('Tambah anggota', {}, '', async (d) => {
+      if (!d.ayah_id && !d.ibu_id && !d.pasangan_id && Sil.daftar.length) { notif('Pilih minimal ayah, ibu, atau pasangan.', true); return false; }
+      const res = await API.panggil('anggota.simpan', { data: d });
+      if (!res.success) { notif(res.message, true); return false; }
+      notif(res.message); await K.muatData(true); return true;
+    });
+  }
+  /** Menyematkan halaman publik (garis, formulir data, akun) di area kerja panel tanpa judul ganda. */
+  function sematan(w, fn) { w.innerHTML = '<div class="adm-sematan"></div>'; fn($('.adm-sematan', w)); }
+
+  // ================= Halaman: Manajemen Pengguna =================
+  function tampilPin(a, pin, judul) {
+    const pesan = encodeURIComponent('Assalamualaikum ' + a.nama + '. PIN baru akun Anda di situs silsilah KIEM: ' + pin + '\nSilakan ganti PIN setelah masuk (menu Akun Saya).\n' + location.origin + location.pathname);
+    const hp = String(a.no_hp).replace(/\D/g, '').replace(/^0/, '62');
+    modal('<h3>' + esc(judul) + '</h3><p>Sampaikan PIN ini kepada <b>' + esc(a.nama) + '</b>. PIN hanya ditampilkan sekali.</p><div class="kotak-pin"><b>' + esc(pin) + '</b></div>' +
+      '<div class="modal-kaki"><a class="tombol garis" target="_blank" rel="noopener" href="https://wa.me/' + hp + '?text=' + pesan + '">Kirim lewat WhatsApp</a><button class="tombol" data-tutup-modal>Selesai</button></div>', { tanpaFokus: true });
+  }
+  let akunCache = null;
+  async function pengguna(w) {
+    const res = await API.panggil('akun.daftar');
+    if (!res.success) { w.innerHTML = '<div class="kartu kosong">' + esc(res.message) + '</div>'; return; }
+    akunCache = res.data.akun;
+    const admin = akunCache.filter((a) => a.peran === 'admin'), aktif = akunCache.filter((a) => a.status === 'aktif');
+    const meHp = (Sesi.me || {}).no_hp;
+    w.innerHTML = '<div class="adm-stat">' + [{ ik: 'perisai', label: 'Administrator', nilai: admin.length, ket: admin.filter((a) => a.status === 'aktif').length + ' aktif' },
+      { ik: 'akun', label: 'Total akun', nilai: akunCache.length, ket: aktif.length + ' aktif' },
+      { ik: 'kunci', label: 'Nonaktif', nilai: akunCache.filter((a) => a.status === 'nonaktif').length, ket: 'tidak bisa masuk' }].map(kartuStat).join('') + '</div>' +
+      '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.perisai + 'Administrator</h2></div>' +
+      '<div class="tabel-wadah"><table class="tabel"><thead><tr><th>Nama</th><th>Nomor HP</th><th>Status</th><th>Masuk terakhir</th><th></th></tr></thead><tbody>' +
+      admin.map((a) => '<tr><td><div class="adm-sel-orang">' + avatar({ nama: a.nama, jk: '' }) + '<div><b>' + esc(a.nama) + '</b>' + (a.no_hp === meHp ? '<small>Anda</small>' : '') + '</div></div></td><td>' + esc(a.no_hp) + '</td><td>' +
+        ({ aktif: '<span class="lencana hijau">Aktif</span>', menunggu: '<span class="lencana emas">Menunggu</span>', nonaktif: '<span class="lencana abu">Nonaktif</span>' }[a.status] || esc(a.status)) + '</td><td style="color:var(--redup)">' + esc(a.login_terakhir || '—') + '</td>' +
+        '<td class="adm-sel-aksi"><button class="tombol garis kecil" data-reset="' + esc(a.no_hp) + '">Reset PIN</button><button class="tombol bahaya kecil" data-turun="' + esc(a.no_hp) + '">Jadikan anggota</button></td></tr>').join('') +
+      '</tbody></table></div></section>' +
+      '<p class="adm-catatan">' + IK.perisai + 'Admin dapat mengubah semua data dan menyetujui usulan. Berikan peran ini hanya kepada orang yang dipercaya keluarga. Sistem selalu menjaga minimal satu admin aktif.</p>';
+    w.onclick = async (e) => {
+      const b = e.target.closest('[data-reset],[data-turun]'); if (!b) return;
+      const hp = b.dataset.reset || b.dataset.turun, a = akunCache.find((x) => x.no_hp === hp);
+      if (b.dataset.reset) {
+        if (!(await konfirmasi('Buat PIN baru untuk ' + a.nama + '?', 'PIN lama tidak berlaku lagi dan ia keluar dari semua perangkat.', 'Buat PIN baru'))) return;
+        const r = await API.panggil('akun.resetPin', { no_hp: hp }); if (!r.success) return notif(r.message, true);
+        return tampilPin(a, r.data.pin, 'PIN baru');
+      }
+      const diriSendiri = hp === meHp;
+      if (!(await konfirmasi('Cabut peran admin ' + a.nama + '?', diriSendiri ? 'Anda akan kehilangan akses ke panel administrasi ini.' : a.nama + ' tetap bisa masuk sebagai anggota keluarga biasa.', 'Jadikan anggota', true))) return;
+      await sibuk(b, async () => {
+        const r = await API.panggil('akun.simpan', { no_hp: hp, peran: 'anggota', status: a.status, anggota_id: a.anggota_id });
+        notif(r.message, !r.success);
+        if (r.success) { if (diriSendiri) { await K.muatData(true, true); location.hash = '#/'; } else pengguna(w); }
+      });
+    };
+  }
+  async function tambahAdmin() {
+    const res = akunCache ? { success: true, data: { akun: akunCache } } : await API.panggil('akun.daftar');
+    if (!res.success) return notif(res.message, true);
+    const calon = res.data.akun.filter((a) => a.peran !== 'admin' && a.status === 'aktif');
+    if (!calon.length) return modal('<h3>Tambah admin</h3><p>Belum ada akun anggota yang aktif. Buat atau terima akun di <a href="#/admin/akun" data-tutup-modal>Akun Keluarga</a> terlebih dahulu.</p><div class="modal-kaki"><button class="tombol" data-tutup-modal>Mengerti</button></div>');
+    const k = modal('<h3>Tambah admin</h3><p>Pilih akun keluarga yang sudah aktif untuk dijadikan admin.</p><label class="isian"><span>Akun</span><select class="input" id="mCalon">' +
+      calon.map((a) => '<option value="' + esc(a.no_hp) + '">' + esc(a.nama + ' — ' + a.no_hp) + '</option>').join('') + '</select></label>' +
+      '<div class="modal-kaki"><button class="tombol garis" data-tutup-modal>Batal</button><button class="tombol" id="mJadikan">Jadikan admin</button></div>');
+    k.querySelector('#mJadikan').onclick = (e) => sibuk(e.currentTarget, async () => {
+      const a = calon.find((x) => x.no_hp === k.querySelector('#mCalon').value);
+      const r = await API.panggil('akun.simpan', { no_hp: a.no_hp, peran: 'admin', status: a.status, anggota_id: a.anggota_id });
+      if (!r.success) return notif(r.message, true);
+      tutupModal(); notif(a.nama + ' sekarang admin.'); akunCache = null; pengguna($('#admHal'));
+    });
+  }
+
+  // ================= Halaman: Hak Akses =================
+  function hakAkses(w) {
+    const pub = K.S.peng.pohon_publik !== 'tidak';
+    const Y = '<span class="adm-ya" aria-label="Boleh">' + IK.centang + '</span>', N = '<span class="adm-tidak" aria-label="Tidak">—</span>';
+    const baris = [
+      ['Melihat pohon & nama anggota', pub ? Y : '<span class="lencana abu">Dimatikan</span>', Y, Y],
+      ['Data pribadi: tanggal lahir, nomor HP, alamat, foto', N, Y, Y],
+      ['Galeri, agenda, kabar, arsip berlabel publik', Y, Y, Y],
+      ['Konten berlabel "Khusus keluarga"', N, Y, Y],
+      ['Konfirmasi kehadiran agenda', N, Y, Y],
+      ['Mengusulkan tambah / perbaiki / hapus data', N, '<span class="lencana emas">Perlu persetujuan</span>', '<span class="lencana hijau">Langsung</span>'],
+      ['Menyetujui atau menolak usulan', N, N, Y],
+      ['Mengelola anggota, akun, dan konten', N, N, Y],
+      ['Mengubah pengaturan situs', N, N, Y],
+      ['Melihat log aktivitas', N, N, Y]
+    ];
+    w.innerHTML = '<section class="kartu adm-panel adm-tanpa-hal"><div class="adm-panel-kepala"><h2>' + IK.perisai + 'Matriks hak akses</h2></div>' +
+      '<div class="tabel-wadah"><table class="tabel adm-matriks"><thead><tr><th>Kemampuan</th><th>Tamu</th><th>Anggota keluarga</th><th>Admin</th></tr></thead><tbody>' +
+      baris.map((b) => '<tr><td>' + esc(b[0]) + '</td><td>' + b[1] + '</td><td>' + b[2] + '</td><td>' + b[3] + '</td></tr>').join('') + '</tbody></table></div></section>' +
+      '<div class="adm-kisi-2">' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.mata + 'Akses tamu ke pohon</h2></div><p class="adm-redup">Tamu adalah pengunjung yang belum masuk dengan nomor HP.</p>' +
+        '<div class="pilihan-radio" id="hPub"><label><input type="radio" name="hPub" value="ya"' + (pub ? ' checked' : '') + '> Tamu boleh melihat (nama saja)</label><label><input type="radio" name="hPub" value="tidak"' + (pub ? '' : ' checked') + '> Hanya keluarga yang masuk</label></div>' +
+        '<div style="margin-top:14px"><button class="tombol" id="hSimpan">Simpan akses tamu</button></div></section>' +
+        '<section class="kartu adm-panel"><div class="adm-panel-kepala"><h2>' + IK.pengguna + 'Peran & penjagaan</h2></div><ul class="adm-poin">' +
+          '<li><b>Peran ditetapkan per akun</b> di <a href="#/admin/akun">Akun Keluarga</a> atau <a href="#/admin/pengguna">Manajemen Pengguna</a>.</li>' +
+          '<li><b>Server memeriksa ulang</b> setiap permintaan. Menyembunyikan tombol saja tidak cukup, jadi anggota biasa tetap ditolak walau mencoba memanggil fungsi admin.</li>' +
+          '<li><b>Sesi berlaku 30 hari</b> dan langsung dicabut bila PIN direset atau akun dinonaktifkan.</li>' +
+          '<li><b>Salah PIN 5 kali</b> mengunci nomor tersebut selama 15 menit.</li></ul></section>' +
+      '</div>';
+    $('#hSimpan').onclick = (e) => sibuk(e.currentTarget, async () => {
+      const v = ($('input[name=hPub]:checked') || {}).value;
+      const r = await API.panggil('pengaturan.simpan', { pohon_publik: v });
+      notif(r.message, !r.success); if (r.success) await K.muatData(true, true);
+    });
+  }
+
+  // ---------- Daftarkan ----------
+  K.HALAMAN.admin = tampil;
+  K.HALAMAN.kelola = tampil;
+  K.Admin = { perbaruiLencana, GRUP, HAL };
+})();

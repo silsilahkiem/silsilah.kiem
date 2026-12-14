@@ -216,7 +216,7 @@
         $('#uKet').value = '';
         if (res.data.langsung) {
           await K.muatData(true);
-          if (res.data.hasil_id && jenis !== 'hapus') { location.hash = '#/keluarga'; setTimeout(() => K.bukaProfil(res.data.hasil_id), 150); }
+          if (res.data.hasil_id && jenis !== 'hapus') { location.hash = document.body.classList.contains('mode-admin') ? '#/admin/anggota' : '#/keluarga'; setTimeout(() => K.bukaProfil(res.data.hasil_id), 150); }
           return;
         }
         r.q = {}; target = ''; gambarForm(); muatSaya();
@@ -238,15 +238,16 @@
     muatSaya();
   };
 
-  // ================= Halaman Kelola (admin) =================
-  const TAB = [['usulan', 'Usulan Masuk'], ['anggota', 'Anggota'], ['akun', 'Akun Keluarga'], ['galeri', 'Galeri'], ['agenda', 'Agenda'], ['kabar', 'Kabar'], ['arsip', 'Arsip'], ['riwayat', 'Riwayat'], ['pengaturan', 'Pengaturan']];
-  K.HALAMAN.kelola = function (main, r) {
-    if (!Sesi.admin) { main.innerHTML = '<div class="wadah bagian kosong">Halaman ini khusus admin keluarga.</div>'; return; }
-    const tab = TAB.some((t) => t[0] === r.sub) ? r.sub : 'usulan';
-    main.innerHTML = '<section class="bagian"><div class="wadah"><div class="judul-bagian"><div><span class="label-kecil">Admin</span><h2>Kelola Silsilah</h2></div></div>' +
-      '<nav class="tab">' + TAB.map((t) => '<a href="#/kelola/' + t[0] + '" class="' + (t[0] === tab ? 'aktif' : '') + '">' + t[1] + '</a>').join('') + '</nav><div id="kIsi"></div></div></section>';
-    TAB_FN[tab]($('#kIsi'), r);
+  // Label aksi pada log aktivitas
+  const AKSI = {
+    MASUK: ['Masuk', 'abu'], DAFTAR: ['Mendaftar', ''], GANTI_PIN: ['Ganti PIN', 'abu'], USULAN: ['Kirim usulan', ''], USULAN_LANGSUNG: ['Ubah data (admin)', 'emas'],
+    PROSES_USULAN: ['Proses usulan', 'emas'], ANGGOTA_TAMBAH: ['Tambah anggota', 'hijau'], ANGGOTA_UBAH: ['Ubah anggota', 'emas'], ANGGOTA_HAPUS: ['Hapus anggota', 'merah'],
+    AKUN_BUAT: ['Buat akun', 'hijau'], AKUN_UBAH: ['Ubah akun', 'emas'], AKUN_RESET_PIN: ['Reset PIN', 'merah'], ARSIP_TAMBAH: ['Tambah arsip', 'hijau'], ARSIP_HAPUS: ['Hapus arsip', 'merah'],
+    GALERI_TAMBAH: ['Tambah foto', 'hijau'], GALERI_HAPUS: ['Hapus foto', 'merah'], AGENDA_TAMBAH: ['Tambah agenda', 'hijau'], AGENDA_HAPUS: ['Hapus agenda', 'merah'],
+    KABAR_TAMBAH: ['Terbitkan kabar', 'hijau'], KABAR_UBAH: ['Ubah kabar', 'emas'], KABAR_HAPUS: ['Hapus kabar', 'merah'], PENGATURAN: ['Ubah pengaturan', 'emas']
   };
+
+  // ================= Fungsi area kerja admin (dipakai Panel Administrasi) =================
 
   function modalAnggota(judul, awal, targetId, simpan) {
     const k = modal('<h3>' + esc(judul) + '</h3><div id="mForm"></div><div class="modal-kaki"><button class="tombol garis" data-tutup-modal>Batal</button><button class="tombol" id="mSimpan">Simpan</button></div>', { lebar: true, tanpaFokus: true });
@@ -261,10 +262,12 @@
 
   const TAB_FN = {
     // ---------- Usulan masuk ----------
-    async usulan(w, r) {
+    async usulan(w, r, opsi) {
+      opsi = opsi || {};
       const status = r.q.status || 'menunggu';
-      w.innerHTML = '<div class="deret-tombol" style="margin-bottom:14px">' + ['menunggu', 'disetujui', 'ditolak', 'semua'].map((s) =>
-        '<a class="tombol kecil ' + (s === status ? '' : 'garis') + '" href="#/kelola/usulan?status=' + s + '">' + s[0].toUpperCase() + s.slice(1) + '</a>').join('') + '</div><div id="kU" class="daftar-tumpuk"><div class="kerangka" style="height:120px"></div></div>';
+      const pilihan = opsi.pilihan || ['menunggu', 'disetujui', 'ditolak', 'semua'], dasar = opsi.dasar || '#/admin/usulan';
+      w.innerHTML = (pilihan.length ? '<div class="deret-tombol segmen-status" style="margin-bottom:14px">' + pilihan.map((s) =>
+        '<a class="tombol kecil ' + (s === status ? '' : 'garis') + '" href="' + dasar + '?status=' + s + '"' + (s === status ? ' aria-current="page"' : '') + '>' + s[0].toUpperCase() + s.slice(1) + '</a>').join('') + '</div>' : '') + '<div id="kU" class="daftar-tumpuk"><div class="kerangka" style="height:120px"></div></div>';
       const res = await API.panggil('usulan.daftar', { status: status });
       const box = $('#kU'); if (!box) return;
       if (!res.success) { box.innerHTML = '<p>' + esc(res.message) + '</p>'; return; }
@@ -280,7 +283,7 @@
           (u.status === 'menunggu' ? '<div class="deret-tombol"><button class="tombol ok kecil" data-aksi="setuju">Setujui</button>' + (u.jenis !== 'hapus' ? '<button class="tombol garis kecil" data-aksi="periksa">Periksa & ubah dulu</button>' : '') + '<button class="tombol bahaya kecil" data-aksi="tolak">Tolak</button></div>'
             : '<small style="color:var(--redup)">Diproses oleh ' + esc(u.diproses_oleh) + ' · ' + esc(u.diproses_tgl) + (u.catatan_admin ? ' · ' + esc(u.catatan_admin) : '') + '</small>') + '</div>';
       }).join('');
-      const selesai = async (msg) => { notif(msg); await K.muatData(true, true); };
+      const selesai = async (msg) => { notif(msg); K.hitungLencanaAdmin(); await K.muatData(true, true); };
       box.onclick = async (e) => {
         const b = e.target.closest('[data-aksi]'); if (!b) return;
         const u = l.find((x) => x.id === b.closest('[data-u]').dataset.u), aksi = b.dataset.aksi;
@@ -307,18 +310,22 @@
 
     // ---------- Anggota ----------
     anggota(w) {
-      w.innerHTML = '<div class="deret-tombol" style="margin-bottom:14px;justify-content:space-between"><input class="input" id="kCari" type="search" placeholder="Cari nama atau ID…" style="max-width:340px"><button class="tombol" id="kTambah">+ Tambah anggota</button></div>' +
+      const maksGen = Sil.daftar.reduce((m, p) => Math.max(m, p.gen || 0), 0);
+      w.innerHTML = '<div class="deret-tombol saringan-admin" style="margin-bottom:14px;justify-content:space-between"><div class="deret-tombol" style="flex:1"><input class="input" id="kCari" type="search" placeholder="Cari nama, panggilan, atau ID…" style="max-width:320px" aria-label="Cari anggota">' +
+        '<select class="input" id="kGen" style="max-width:170px" aria-label="Saring generasi"><option value="">Semua generasi</option>' + Array.from({ length: maksGen }, (_, i) => '<option value="' + (i + 1) + '">Generasi ' + (i + 1) + '</option>').join('') + '<option value="0">Belum terhubung</option></select>' +
+        '<select class="input" id="kStatus" style="max-width:150px" aria-label="Saring status"><option value="">Semua status</option><option value="hidup">Masih hidup</option><option value="wafat">Wafat</option></select></div><button class="tombol" id="kTambah">+ Tambah anggota</button></div>' +
         '<div class="tabel-wadah"><table class="tabel"><thead><tr><th>ID</th><th>Nama</th><th>Gen</th><th>Status</th><th>Orang tua</th><th>Pasangan</th><th></th></tr></thead><tbody id="kBaris"></tbody></table></div><p class="info-jumlah" id="kInfo" style="margin-top:10px"></p>';
       function tampil() {
-        const q = $('#kCari').value.toLowerCase().trim();
-        const l = Sil.daftar.filter((p) => !q || (p.nama + ' ' + p.id + ' ' + (p.panggilan || '')).toLowerCase().indexOf(q) > -1)
+        const q = $('#kCari').value.toLowerCase().trim(), gen = $('#kGen').value, st = $('#kStatus').value;
+        const l = Sil.daftar.filter((p) => (!q || (p.nama + ' ' + p.id + ' ' + (p.panggilan || '')).toLowerCase().indexOf(q) > -1) &&
+          (gen === '' || String(p.gen || 0) === gen) && (!st || (st === 'wafat') === !!p.wafat))
           .sort((a, b) => (a.gen || 99) - (b.gen || 99) || a.id.localeCompare(b.id));
-        $('#kBaris').innerHTML = l.slice(0, 150).map((p) => '<tr><td style="color:var(--redup)">' + esc(p.id) + '</td><td><b style="color:var(--krem);cursor:pointer" data-lihat="' + esc(p.id) + '">' + esc(p.nama) + '</b></td><td>' + (p.gen || '—') + (p.menantu ? ' <small style="color:var(--redup)">(pasangan)</small>' : '') + '</td><td>' + (p.wafat ? '<span class="lencana abu">Wafat</span>' : '<span class="lencana hijau">Hidup</span>') + '</td>' +
+        $('#kBaris').innerHTML = l.map((p) => '<tr><td style="color:var(--redup)">' + esc(p.id) + '</td><td><b style="color:var(--krem);cursor:pointer" data-lihat="' + esc(p.id) + '">' + esc(p.nama) + '</b></td><td>' + (p.gen || '—') + (p.menantu ? ' <small style="color:var(--redup)">(pasangan)</small>' : '') + '</td><td>' + (p.wafat ? '<span class="lencana abu">Wafat</span>' : '<span class="lencana hijau">Hidup</span>') + '</td>' +
           '<td>' + esc(Sil.orangTua(p).map((o) => o.nama).join(' & ') || '—') + '</td><td>' + esc(Sil.pasanganDari(p).map((o) => o.nama).join(', ') || '—') + '</td>' +
           '<td style="white-space:nowrap"><button class="tombol garis kecil" data-ubah="' + esc(p.id) + '">Ubah</button> <button class="tombol bahaya kecil" data-hapus="' + esc(p.id) + '">Hapus</button></td></tr>').join('');
-        $('#kInfo').textContent = l.length + ' anggota' + (l.length > 150 ? ' — 150 pertama ditampilkan, gunakan pencarian.' : '');
+        $('#kInfo').textContent = l.length ? '' : 'Tidak ada anggota yang cocok dengan saringan.';
       }
-      $('#kCari').addEventListener('input', tampil); tampil();
+      $('#kCari').addEventListener('input', tampil); $('#kGen').addEventListener('change', tampil); $('#kStatus').addEventListener('change', tampil); tampil();
       $('#kTambah').onclick = () => modalAnggota('Tambah anggota', {}, '', async (d) => {
         if (!d.ayah_id && !d.ibu_id && !d.pasangan_id && Sil.daftar.length) { notif('Pilih minimal ayah, ibu, atau pasangan.', true); return false; }
         const res = await API.panggil('anggota.simpan', { data: d });
@@ -582,13 +589,6 @@
 
     // ---------- Riwayat perubahan ----------
     async riwayat(w) {
-      const AKSI = {
-        MASUK: ['Masuk', 'abu'], DAFTAR: ['Mendaftar', ''], GANTI_PIN: ['Ganti PIN', 'abu'], USULAN: ['Kirim usulan', ''], USULAN_LANGSUNG: ['Ubah data (admin)', 'emas'],
-        PROSES_USULAN: ['Proses usulan', 'emas'], ANGGOTA_TAMBAH: ['Tambah anggota', 'hijau'], ANGGOTA_UBAH: ['Ubah anggota', 'emas'], ANGGOTA_HAPUS: ['Hapus anggota', 'merah'],
-        AKUN_BUAT: ['Buat akun', 'hijau'], AKUN_UBAH: ['Ubah akun', 'emas'], AKUN_RESET_PIN: ['Reset PIN', 'merah'], ARSIP_TAMBAH: ['Tambah arsip', 'hijau'], ARSIP_HAPUS: ['Hapus arsip', 'merah'],
-        GALERI_TAMBAH: ['Tambah foto', 'hijau'], GALERI_HAPUS: ['Hapus foto', 'merah'], AGENDA_TAMBAH: ['Tambah agenda', 'hijau'], AGENDA_HAPUS: ['Hapus agenda', 'merah'],
-        KABAR_TAMBAH: ['Terbitkan kabar', 'hijau'], KABAR_UBAH: ['Ubah kabar', 'emas'], KABAR_HAPUS: ['Hapus kabar', 'merah'], PENGATURAN: ['Ubah pengaturan', 'emas']
-      };
       w.innerHTML = '<div class="deret-tombol" style="justify-content:space-between;margin-bottom:14px"><input class="input" id="rCari" type="search" placeholder="Cari nama, aksi, atau ID…" style="max-width:360px">' +
         '<label class="centang" style="margin:0"><input type="checkbox" id="rMasuk"><span>Tampilkan aktivitas masuk</span></label></div><div id="rIsi"><div class="kerangka" style="height:200px"></div></div>';
       const res = await API.panggil('log.daftar', { batas: 600 });
@@ -629,4 +629,6 @@
       });
     }
   };
+
+  K.Kelola = { TAB_FN, modalAnggota, JENIS, STATUS, AKSI, formAnggota };
 })();

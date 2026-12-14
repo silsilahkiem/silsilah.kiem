@@ -79,7 +79,7 @@
   }
 
   // ============ State & data ============
-  const S = { siap: false, peng: {}, arsip: [], galeri: [], agenda: [], kabar: [], jumlahGaleriKeluarga: 0, perluLogin: false, lencanaAdmin: 0 };
+  const S = { siap: false, peng: {}, arsip: [], galeri: [], agenda: [], kabar: [], jumlahGaleriKeluarga: 0, perluLogin: false, lencanaAdmin: 0, notifAdmin: {} };
 
   function terapkanData(d) {
     S.peng = d.pengaturan || {};
@@ -116,8 +116,9 @@
 
   async function hitungLencanaAdmin() {
     const [u, a] = await Promise.all([API.panggil('usulan.daftar', { status: 'menunggu' }), API.panggil('akun.daftar')]);
-    const n = (u.success ? u.data.usulan.length : 0) + (a.success ? a.data.akun.filter((x) => x.status === 'menunggu').length : 0);
-    S.lencanaAdmin = n; gambarKepala();
+    S.notifAdmin = { usulan: u.success ? u.data.usulan : [], akun: a.success ? a.data.akun.filter((x) => x.status === 'menunggu') : [] };
+    S.lencanaAdmin = S.notifAdmin.usulan.length + S.notifAdmin.akun.length; gambarKepala();
+    if (window.KIEM && KIEM.Admin) KIEM.Admin.perbaruiLencana();
   }
 
   // ============ Rute ============
@@ -135,10 +136,9 @@
     { r: 'pohon', h: '#/pohon', t: 'Pohon Silsilah', pendek: 'Pohon', ik: 'pohon', bawah: 1 },
     { r: 'keluarga', h: '#/keluarga', t: 'Daftar Keluarga', pendek: 'Keluarga', ik: 'orang', bawah: 1 },
     { r: 'garis', h: '#/garis', t: 'Garis Keturunan', pendek: 'Garis', ik: 'garis', bawah: 1 },
-    { r: 'arsip', h: '#/arsip', t: 'Arsip Sejarah', pendek: 'Arsip', ik: 'arsip', bawah: 1 },
-    { r: 'usulan', h: '#/usulan', t: 'Usulan Data', pendek: 'Usulan', ik: 'usul', login: true },
-    { r: 'kelola', h: '#/kelola', t: 'Kelola', ik: 'kelola', admin: true }
+    { r: 'arsip', h: '#/arsip', t: 'Arsip Sejarah', pendek: 'Arsip', ik: 'arsip', bawah: 1 }
   ];
+  // Usulan Data ada di menu Akun; pengelolaan ada di Panel Administrasi (#/admin) yang terpisah.
 
   function gambarKepala() {
     const r = rute().nama;
@@ -147,9 +147,9 @@
     $('#menu').innerHTML = item.map((m) => '<a href="' + m.h + '" class="' + (m.r === r ? 'aktif' : '') + '"' + (m.r === r ? ' aria-current="page"' : '') + ' title="' + esc(m.t) + '" aria-label="' + esc(m.t) + '">' + IKON[m.ik] + '<span class="lbl-penuh">' + esc(m.t) + '</span><span class="lbl-pendek">' + esc(m.pendek || m.t) + '</span>' +
       (m.admin && S.lencanaAdmin ? '<span class="lencana emas">' + S.lencanaAdmin + '</span>' : '') + '</a>').join('');
     $('#navBawah').innerHTML = MENU.filter((m) => m.bawah).map((m) => '<a href="' + m.h + '" class="' + (m.r === r ? 'aktif' : '') + '"' + (m.r === r ? ' aria-current="page"' : '') + '>' + IKON[m.ik] + '<span>' + esc(m.pendek || m.t) + '</span></a>').join('');
-    $('#kepalaKanan').innerHTML = Sesi.me
-      ? '<a href="#/akun" class="chip-pengguna" title="Akun saya" aria-label="Akun saya' + (S.lencanaAdmin ? ', ' + S.lencanaAdmin + ' perlu ditinjau' : '') + '">' + avatar({ nama: Sesi.me.nama, jk: '' }) + '<span class="nama-chip">' + esc(Sesi.me.nama.split(' ')[0]) + '</span>' + (S.lencanaAdmin ? '<span class="titik">' + S.lencanaAdmin + '</span>' : '') + '</a>'
-      : '<a href="#/masuk" class="tombol tombol-masuk">' + IKON.masuk + 'Masuk</a>';
+    $('#kepalaKanan').innerHTML = (Sesi.admin ? '<a href="#/admin" class="tombol garis tombol-panel" title="Panel Administrasi" aria-label="Panel Administrasi' + (S.lencanaAdmin ? ', ' + S.lencanaAdmin + ' perlu ditinjau' : '') + '">' + IKON.kelola + '<span>Panel Admin</span>' + (S.lencanaAdmin ? '<span class="lencana emas">' + S.lencanaAdmin + '</span>' : '') + '</a>' : '') + (Sesi.me
+      ? '<a href="#/akun" class="chip-pengguna" title="Akun saya" aria-label="Akun saya' + (S.lencanaAdmin ? ', ' + S.lencanaAdmin + ' perlu ditinjau' : '') + '">' + avatar({ nama: Sesi.me.nama, jk: '' }) + '<span class="nama-chip">' + esc(Sesi.me.nama.split(' ')[0]) + '</span>' + '</a>'
+      : '<a href="#/masuk" class="tombol tombol-masuk">' + IKON.masuk + 'Masuk</a>');
     $('#pitaDemo').hidden = !API.DEMO;
     const pita = $('#pitaDemo');
     document.documentElement.style.setProperty('--tinggi-pita', (API.DEMO ? pita.offsetHeight + 10 : 0) + 'px');
@@ -158,6 +158,9 @@
   const HALAMAN = {};
   function render() {
     const r = rute();
+    const keAdmin = r.nama === 'admin' || r.nama === 'kelola';
+    document.body.classList.toggle('mode-admin', keAdmin && Sesi.admin);
+    if (!keAdmin) document.body.classList.remove('adm-laci-buka');
     gambarKepala();
     document.body.classList.toggle('mode-pohon', r.nama === 'pohon');
     const main = $('#halaman');
@@ -165,6 +168,7 @@
     if (S.gagal && !Sil.daftar.length && ['masuk', 'daftar'].indexOf(r.nama) === -1) {
       main.innerHTML = '<div class="wadah bagian"><div class="kartu kosong"><h3>Data belum dapat dimuat</h3><p>' + esc(S.gagal) + '</p><button class="tombol" onclick="location.reload()">Coba lagi</button></div></div>'; return;
     }
+    if (keAdmin) { HALAMAN.admin(main, r); return; }
     const fn = HALAMAN[r.nama] || HALAMAN.beranda;
     const terbuka = ['beranda', 'masuk', 'daftar', 'privasi'];
     if (S.perluLogin && terbuka.indexOf(r.nama) === -1) { HALAMAN.masuk(main, r, true); return; }
@@ -439,7 +443,7 @@
       return;
     }
     main.innerHTML = '<section class="bagian"><div class="wadah"><div class="judul-bagian"><div><span class="label-kecil">Kenangan</span><h2>Arsip Sejarah</h2><p>Kisah leluhur, foto lama, dan catatan peristiwa penting keluarga.</p></div>' +
-      (Sesi.admin ? '<a class="tombol" href="#/kelola/arsip">Kelola arsip</a>' : '') + '</div>' +
+      (Sesi.admin ? '<a class="tombol" href="#/admin/arsip">Kelola arsip</a>' : '') + '</div>' +
       (window.KartuBeranda ? KartuBeranda.galeriArsip() : '') +
       (arsipTampil().length ? '<div class="kisi-arsip">' + arsipTampil().map((a) => '<a class="kartu arsip" href="#/arsip/' + encodeURIComponent(a.id) + '"><div class="arsip-gbr">' + (a.gambar_url ? '<img src="' + esc(a.gambar_url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '') + '</div><div class="arsip-isi"><span class="label-kecil">' + esc([a.kategori, a.tahun].filter(Boolean).join(' · ')) + '</span><h3>' + esc(a.judul) + '</h3><p>' + esc(a.isi) + '</p></div></a>').join('') + '</div>'
         : '<div class="kartu kosong">Belum ada arsip.</div>') + '</div></section>';
@@ -503,7 +507,7 @@
     const me = Sesi.me, p = Sil.get(me.anggota_id);
     main.innerHTML = '<section class="bagian"><div class="wadah" style="max-width:760px"><div class="judul-bagian"><div><span class="label-kecil">Akun saya</span><h2>' + esc(me.nama) + '</h2><p>' + esc(me.no_hp) + ' · ' + (me.peran === 'admin' ? 'Admin keluarga' : 'Anggota keluarga') + '</p></div><button class="tombol bahaya" id="bKeluar">' + IKON.keluar + 'Keluar</button></div>' +
       '<div class="daftar-tumpuk"><nav class="menu-akun" aria-label="Menu akun"><a href="#/usulan">' + IKON.usul + '<span>Usulan Data</span>' + IKON.panah + '</a>' +
-      (me.peran === 'admin' ? '<a href="#/kelola">' + IKON.kelola + '<span>Kelola silsilah</span>' + (S.lencanaAdmin ? '<span class="lencana emas" style="flex:none">' + S.lencanaAdmin + ' perlu ditinjau</span>' : '') + IKON.panah + '</a>' : '') + '</nav>' +
+      (me.peran === 'admin' ? '<a href="#/admin">' + IKON.kelola + '<span>Panel Administrasi</span>' + (S.lencanaAdmin ? '<span class="lencana emas" style="flex:none">' + S.lencanaAdmin + ' perlu ditinjau</span>' : '') + IKON.panah + '</a>' : '') + '</nav>' +
       '<div class="kartu"><h3>Data saya di silsilah</h3>' +
       (p ? '<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">' + avatar(p) + '<div><b>' + esc(Sil.sebutan(p)) + '</b><div style="color:var(--redup);font-size:.85rem">' + esc(Sil.keteranganSingkat(p)) + '</div></div></div><div class="deret-tombol"><button class="tombol kecil" data-profil="' + esc(p.id) + '">Lihat profil</button><a class="tombol garis kecil" href="#/usulan?jenis=ubah&id=' + encodeURIComponent(p.id) + '">Perbarui data saya</a><a class="tombol garis kecil" href="#/garis?id=' + encodeURIComponent(p.id) + '">Garis keturunan saya</a></div>'
         : '<p style="color:var(--redup)">Akun Anda belum dihubungkan ke nama di silsilah. Admin dapat menghubungkannya, atau usulkan data Anda lewat menu Usulan Data.</p><a class="tombol garis kecil" href="#/usulan?jenis=tambah">Usulkan data saya</a>') + '</div>' +

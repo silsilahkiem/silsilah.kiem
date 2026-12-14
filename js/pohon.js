@@ -146,7 +146,7 @@
     zoom(f) { const r = this.vp.getBoundingClientRect(); this.animasi(); this.zoomDi(f, r.width / 2, r.height / 2); },
     animasi() { this.pg.style.transition = 'transform .28s cubic-bezier(.2,.8,.2,1)'; clearTimeout(this._an); this._an = setTimeout(() => { this.pg.style.transition = ''; }, 300); },
     /** Jarak aman di atas (di bawah kepala & bilah pencarian). */
-    atas() { const el = document.querySelector('.pohon-atas'); return el ? el.getBoundingClientRect().bottom + 30 : 110; },
+    atas() { const el = document.querySelector('.pohon-atas'); return el ? el.getBoundingClientRect().bottom - (this.vp ? this.vp.getBoundingClientRect().top : 0) + 30 : 110; },
     bawah() { const el = document.querySelector('.navbawah'); return el && getComputedStyle(el).display !== 'none' ? el.offsetHeight : 0; },
     pasPandang() {
       const r = this.vp.getBoundingClientRect(), b = this.batas, atas = this.atas(), pad = 24;

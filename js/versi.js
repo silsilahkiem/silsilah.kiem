@@ -3,6 +3,6 @@
  * Naikkan nomor versi setiap kali situs diperbarui.
  */
 window.KIEM_VERSI = {
-  versi: '2.2.2',
+  versi: '2.3.0',
   pencipta: 'Ifrah Hamim'
 };

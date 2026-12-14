@@ -87,7 +87,7 @@
     if (!list.length) {
       if (!login && S.jumlahGaleriKeluarga) return '<section class="bagian kartu-bagian"><div class="wadah"><div class="judul-bagian"><div><span class="label-kecil">Dokumentasi & kenangan bersama</span><h2>Galeri Foto Kegiatan</h2></div></div>' +
         '<div class="kartu kosong-terkunci">' + IK.kunci(30) + '<h3>' + S.jumlahGaleriKeluarga + ' foto kegiatan khusus keluarga</h3><p>Masuk dengan nomor HP untuk melihat foto-foto kegiatan keluarga besar.</p><a class="tombol" href="#/masuk">Masuk</a></div></div></section>';
-      if (API.Sesi.admin) return '<section class="bagian kartu-bagian"><div class="wadah"><div class="kartu kosong-terkunci">' + IK.foto(30) + '<h3>Galeri masih kosong</h3><p>Tambahkan foto kegiatan keluarga agar tampil di Beranda.</p><a class="tombol" href="#/kelola/galeri">Tambah foto</a></div></div></section>';
+      if (API.Sesi.admin) return '<section class="bagian kartu-bagian"><div class="wadah"><div class="kartu kosong-terkunci">' + IK.foto(30) + '<h3>Galeri masih kosong</h3><p>Tambahkan foto kegiatan keluarga agar tampil di Beranda.</p><a class="tombol" href="#/admin/galeri">Tambah foto</a></div></div></section>';
       return '';
     }
     return '<section class="bagian kartu-bagian"><div class="wadah"><div class="judul-bagian"><div><span class="label-kecil">Dokumentasi & kenangan bersama</span><h2>Galeri Foto Kegiatan & Arsip Keluarga</h2></div>' +
@@ -184,7 +184,7 @@
     const kini = hariIniStr();
     const datang = ag.filter((a) => a.tanggal >= kini).slice(0, 2);
     const isi = datang.length ? datang.map((a) => itemAgenda(a)).join('') :
-      '<div class="kosong-dalam">' + IK.kalender(26) + '<b>Belum ada agenda terdekat</b><p>Agenda haul, arisan, atau pertemuan keluarga berikutnya akan tampil di sini.</p>' + (API.Sesi.admin ? '<a class="tombol kecil" href="#/kelola/agenda">Tambah agenda</a>' : '') + '</div>';
+      '<div class="kosong-dalam">' + IK.kalender(26) + '<b>Belum ada agenda terdekat</b><p>Agenda haul, arisan, atau pertemuan keluarga berikutnya akan tampil di sini.</p>' + (API.Sesi.admin ? '<a class="tombol kecil" href="#/admin/agenda">Tambah agenda</a>' : '') + '</div>';
     return '<div class="kartu kartu-fitur" id="kAgenda"><div class="fitur-kepala"><span class="ikon-ubin">' + IK.kalender(24) + '</span><div><h3>Agenda Haul & Pertemuan Keluarga</h3>' +
       (ag.length > datang.length ? '<small>' + ag.length + ' agenda tercatat</small>' : '') + '</div></div><div class="daftar-agenda">' + isi + '</div></div>';
   }
@@ -294,13 +294,13 @@
     const l = K().S.kabar.filter((x) => String(x.tampil || 'ya') !== 'tidak').slice(0, 3);
     return '<div class="kartu kartu-fitur" id="kKabar"><div class="fitur-kepala"><span class="ikon-ubin">' + IK.toa(24) + '</span><div><h3>Kabar Keluarga</h3><small>Kelahiran, pernikahan, berita duka</small></div>' +
       '<a class="tombol garis kecil" href="#/kabar">Semua ' + IK.panah(16) + '</a></div><div class="isi-fitur daftar-kabar">' +
-      (l.length ? l.map((x) => itemKabar(x)).join('') : '<div class="kosong-dalam">' + IK.toa(26) + '<b>Belum ada kabar</b><p>' + (API.Sesi.token ? 'Kabar keluarga terbaru akan tampil di sini.' : 'Sebagian kabar hanya terlihat oleh keluarga yang sudah masuk.') + '</p>' + (API.Sesi.admin ? '<a class="tombol kecil" href="#/kelola/kabar">Tulis kabar</a>' : '') + '</div>') + '</div></div>';
+      (l.length ? l.map((x) => itemKabar(x)).join('') : '<div class="kosong-dalam">' + IK.toa(26) + '<b>Belum ada kabar</b><p>' + (API.Sesi.token ? 'Kabar keluarga terbaru akan tampil di sini.' : 'Sebagian kabar hanya terlihat oleh keluarga yang sudah masuk.') + '</p>' + (API.Sesi.admin ? '<a class="tombol kecil" href="#/admin/kabar">Tulis kabar</a>' : '') + '</div>') + '</div></div>';
   }
   function halamanKabar(main) {
     const semua = K().S.kabar.filter((x) => String(x.tampil || 'ya') !== 'tidak');
     let saring = '';
     main.innerHTML = '<section class="bagian"><div class="wadah" style="max-width:860px"><div class="judul-bagian"><div><span class="label-kecil">' + IK.toa(16) + 'Kabar keluarga</span><h2>Kabar Keluarga Besar</h2><p>Kelahiran, pernikahan, berita duka, dan pengumuman keluarga.</p></div>' +
-      (API.Sesi.admin ? '<a class="tombol" href="#/kelola/kabar">+ Tulis kabar</a>' : '') + '</div>' +
+      (API.Sesi.admin ? '<a class="tombol" href="#/admin/kabar">+ Tulis kabar</a>' : '') + '</div>' +
       '<div class="deret-tombol" id="kbSaring" style="margin-bottom:16px">' + ['', 'Kelahiran', 'Pernikahan', 'Berita Duka', 'Kabar Gembira', 'Pengumuman'].map((j) => '<button class="tombol kecil ' + (j ? 'garis' : '') + '" data-j="' + j + '">' + (j || 'Semua') + '</button>').join('') + '</div>' +
       '<div class="daftar-tumpuk" id="kbDaftar"></div>' + (!API.Sesi.token ? '<p class="info-jumlah" style="margin-top:16px">Sebagian kabar hanya terlihat setelah <a href="#/masuk">masuk</a>.</p>' : '') + '</div></section>';
     const gambar = () => {

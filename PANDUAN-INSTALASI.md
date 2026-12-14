@@ -57,30 +57,47 @@ Selama `js/config.js` belum diisi, situs berjalan dalam **mode contoh** (data fi
 
 ## C. Mengisi data pertama kali
 
-- Setup sudah membuat satu leluhur bernama **Kiem** (ID `A0001`). Buka **Kelola → Anggota → Ubah** untuk melengkapi namanya.
-- Tambahkan anak-anak leluhur lewat **Kelola → Anggota → + Tambah anggota**: pilih Ayah dan/atau Ibu. Pasangan yang menikah masuk keluarga cukup diisi di kolom **Pasangan**.
+- Setup sudah membuat satu leluhur bernama **Kiem** (ID `A0001`). Buka **Panel Admin → Anggota → Daftar anggota → Ubah** untuk melengkapi namanya.
+- Tambahkan anak-anak leluhur lewat **Panel Admin → Anggota → Tambah anggota**: pilih Ayah dan/atau Ibu. Pasangan yang menikah masuk keluarga cukup diisi di kolom **Pasangan**.
 - Untuk data yang banyak, Anda juga bisa mengetik langsung di sheet **Anggota**. Gunakan kolom `ayah_id`, `ibu_id`, `pasangan_id` (berisi ID seperti `A0002`; isi beberapa pasangan dengan dipisah koma). Perubahan muncul di situs paling lambat 10 menit kemudian karena cache.
-- Tulis kisah keluarga di **Kelola → Arsip**.
+- Tulis kisah keluarga di **Panel Admin → Konten → Arsip**.
 
 ## D. Cara kerja login & usulan
 
-- **Pengunjung tanpa login** hanya melihat nama di pohon dan arsip. Nomor HP, alamat, tanggal lahir, foto, dan catatan hanya terlihat setelah masuk. Kalau ingin pohon pun tertutup, buka **Kelola → Pengaturan → "Hanya keluarga yang masuk"**.
-- **Anggota keluarga** mendaftar sendiri di halaman **Daftar** dengan nomor HP dan PIN buatannya sendiri. Admin menerimanya di **Kelola → Akun Keluarga**.
+- **Pengunjung tanpa login** hanya melihat nama di pohon dan arsip. Nomor HP, alamat, tanggal lahir, foto, dan catatan hanya terlihat setelah masuk. Kalau ingin pohon pun tertutup, buka **Panel Admin → Sistem → Hak Akses** (atau Pengaturan) dan pilih **"Hanya keluarga yang masuk"**.
+- **Anggota keluarga** mendaftar sendiri di halaman **Daftar** dengan nomor HP dan PIN buatannya sendiri. Admin menerimanya di **Panel Admin → Akun Keluarga**.
 - Admin juga bisa **membuat akun** sendiri atau melakukan **Reset PIN**. PIN baru tampil sekali, lengkap dengan tombol untuk mengirimnya lewat WhatsApp.
-- **Usulan data** dari anggota (tambah, perbaiki, hapus) masuk ke **Kelola → Usulan Masuk**. Admin bisa **Setujui**, **Periksa & ubah dulu**, atau **Tolak** dengan alasan. Perubahan yang dibuat admin langsung diterapkan.
+- **Usulan data** dari anggota (tambah, perbaiki, hapus) masuk ke **Panel Admin → Persetujuan → Usulan Masuk**. Admin bisa **Setujui**, **Periksa & ubah dulu**, atau **Tolak** dengan alasan. Perubahan yang dibuat admin langsung diterapkan.
 - Setelah 5 kali salah PIN, nomor itu dikunci 15 menit. Sesi login berlaku 30 hari.
+
+## D1b. Panel Administrasi (v2.3)
+
+Admin membuka panel lewat tombol **Panel Admin** di kanan atas situs (atau langsung `…/#/admin`). Panel terpisah total dari situs publik: kepala hijau berlabel **Panel Administrasi**, menu di sisi kiri, dan area kerja terang.
+
+| Kelompok | Menu |
+|---|---|
+| Dashboard | Ringkasan, hal yang perlu ditindaklanjuti, aktivitas terbaru |
+| Manajemen Data | Anggota (daftar + tambah & perbaiki data), Akun Keluarga, Silsilah Keluarga (pohon), Garis Keturunan |
+| Konten | Galeri, Agenda, Kabar, Arsip |
+| Persetujuan | Usulan Masuk, Riwayat Persetujuan |
+| Sistem | Manajemen Pengguna (admin), Hak Akses, Log Aktivitas, Pengaturan |
+
+- Menu bisa **diciutkan** jadi ikon (tombol *Ciutkan menu* di bawah). Di tablet otomatis berupa ikon, di ponsel menjadi laci yang dibuka dengan tombol ☰.
+- Lonceng di kanan atas menunjukkan jumlah usulan dan pendaftaran yang menunggu.
+- Halaman admin hanya bisa dibuka akun berperan **admin**. Tamu diarahkan ke halaman Masuk, anggota biasa melihat pesan *Akses ditolak*. Server tetap memeriksa ulang setiap perintah.
+- Alamat lama `#/kelola/...` otomatis dialihkan ke panel.
 
 ## D2. Galeri, Milad, Agenda & Makam (Beranda)
 
-- **Galeri foto kegiatan** → Kelola → Galeri. Unggah foto, beri judul dan lokasi. Pilih **Pilihan utama** agar tampil lebih dulu. Foto **Khusus keluarga** hanya terlihat setelah masuk (bawaan), foto **Semua pengunjung** terlihat oleh siapa saja. Unggah hanya dengan izin orang-orang di foto.
+- **Galeri foto kegiatan** → Panel Admin → Konten → Galeri. Unggah foto, beri judul dan lokasi. Pilih **Pilihan utama** agar tampil lebih dulu. Foto **Khusus keluarga** hanya terlihat setelah masuk (bawaan), foto **Semua pengunjung** terlihat oleh siapa saja. Unggah hanya dengan izin orang-orang di foto.
 - **Milad bulan ini** dihitung otomatis dari tanggal lahir anggota yang masih hidup, dalam kalender Masehi, Hijriah, atau Jawa (lengkap dengan weton). Hanya terlihat oleh keluarga yang sudah masuk. Anggota yang tanggal lahirnya hanya berisi tahun tidak ikut tampil.
-- **Agenda haul & pertemuan** → Kelola → Agenda. Agenda terdekat tampil di Beranda. Anggota yang sudah masuk menekan **Saya akan hadir**, dan admin melihat daftar namanya di tab Agenda.
-- **Makam leluhur** → Kelola → Pengaturan, bagian bawah. Isi alamat (kartu tersembunyi selama alamat kosong), tautan Google Maps atau koordinat, serta waktu kunjungan & adab ziarah (satu baris satu poin).
+- **Agenda haul & pertemuan** → Panel Admin → Konten → Agenda. Agenda terdekat tampil di Beranda. Anggota yang sudah masuk menekan **Saya akan hadir**, dan admin melihat daftar namanya di tab Agenda.
+- **Makam leluhur** → Panel Admin → Sistem → Pengaturan, bagian bawah. Isi alamat (kartu tersembunyi selama alamat kosong), tautan Google Maps atau koordinat, serta waktu kunjungan & adab ziarah (satu baris satu poin).
 
 ## D3. Kabar, riwayat, unduh pohon (versi 2.2)
 
-- **Kabar keluarga** → Kelola → Kabar: kelahiran, pernikahan, berita duka, kabar gembira, pengumuman. Bawaannya khusus keluarga; pilih "Semua pengunjung" bila boleh dilihat umum.
-- **Riwayat** → Kelola → Riwayat: siapa mengubah apa dan kapan (diambil dari sheet Log).
+- **Kabar keluarga** → Panel Admin → Konten → Kabar: kelahiran, pernikahan, berita duka, kabar gembira, pengumuman. Bawaannya khusus keluarga; pilih "Semua pengunjung" bila boleh dilihat umum.
+- **Log aktivitas** → Panel Admin → Sistem → Log Aktivitas: siapa mengubah apa dan kapan (diambil dari sheet Log). Usulan yang sudah diproses ada di **Persetujuan → Riwayat Persetujuan**.
 - **Unduh/cetak pohon**: di halaman Pohon, tombol paling bawah pada panel kanan. Hasilnya gambar PNG atau cetak/simpan PDF, dengan warna hijau tua atau putih (hemat tinta).
 - **Kebijakan Privasi** ada di kaki halaman (`#/privasi`). Pendaftar baru wajib mencentang persetujuan; waktunya tercatat di kolom `setuju_privasi` sheet Akun (kolom ini ditambahkan otomatis). Isi kebijakan adalah templat umum — sesuaikan bila keluarga punya aturan sendiri, dan konsultasikan dengan ahli hukum bila diperlukan.
 
