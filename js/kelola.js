@@ -346,6 +346,16 @@
   };
 
   // Label aksi pada log aktivitas
+
+  // ---- Tombol aksi berikon (Ubah / Hapus / Lihat / Reset PIN) — seragam di semua tabel & daftar admin ----
+  const AKSI_IKON = { ubah: ['ubah', 'Ubah'], hapus: ['hapus', 'Hapus'], lihat: ['mata', 'Lihat'], reset: ['kunciPin', 'Reset PIN'] };
+  function ikonAksi(jenis, nilai, nama) {
+    const m = AKSI_IKON[jenis], label = esc(m[1] + (nama ? ' — ' + nama : ''));
+    if (jenis === 'lihat') return '<a class="aksi-ikon aksi-lihat" href="' + nilai + '" aria-label="' + label + '" title="' + m[1] + '">' + (K.IKON[m[0]] || '') + '</a>';
+    return '<button type="button" class="aksi-ikon aksi-' + jenis + '" data-' + jenis + '="' + esc(nilai) + '" aria-label="' + label + '" title="' + m[1] + '">' + (K.IKON[m[0]] || '') + '</button>';
+  }
+  const grupAksi = (...x) => '<div class="aksi-ikon-grup">' + x.join('') + '</div>';
+
   const AKSI = {
     MASUK: ['Masuk', 'abu'], DAFTAR: ['Mendaftar', ''], GANTI_PIN: ['Ganti PIN', 'abu'], USULAN: ['Kirim usulan', ''], USULAN_LANGSUNG: ['Ubah data (admin)', 'emas'],
     PROSES_USULAN: ['Proses usulan', 'emas'], USULAN_REVISI: ['Revisi usulan', ''], ANGGOTA_TAMBAH: ['Tambah anggota', 'hijau'], ANGGOTA_UBAH: ['Ubah anggota', 'emas'], ANGGOTA_HAPUS: ['Hapus anggota', 'merah'],
@@ -441,9 +451,9 @@
     anggota(w) {
       const maksGen = Sil.daftar.reduce((m, p) => Math.max(m, p.gen || 0), 0);
       w.innerHTML = '<div class="deret-tombol saringan-admin" style="margin-bottom:14px;justify-content:space-between"><div class="deret-tombol" style="flex:1"><input class="input" id="kCari" type="search" placeholder="Cari nama, panggilan, atau ID…" style="max-width:320px" aria-label="Cari anggota">' +
-        '<select class="input" id="kGen" style="max-width:170px" aria-label="Saring generasi"><option value="">Semua generasi</option>' + Array.from({ length: maksGen }, (_, i) => '<option value="' + (i + 1) + '">Generasi ' + (i + 1) + '</option>').join('') + '<option value="0">Belum terhubung</option></select>' +
-        '<select class="input" id="kStatus" style="max-width:150px" aria-label="Saring status"><option value="">Semua status</option><option value="hidup">Masih hidup</option><option value="wafat">Wafat</option></select></div><button class="tombol" id="kTambah">+ Tambah anggota</button></div>' +
-        '<div class="tabel-wadah"><table class="tabel"><thead><tr><th>ID</th><th>Nama</th><th>Gen</th><th>Status</th><th>Orang tua</th><th>Pasangan</th><th></th></tr></thead><tbody id="kBaris"></tbody></table></div><p class="info-jumlah" id="kInfo" style="margin-top:10px"></p>';
+        '<select class="input" id="kGen" style="max-width:200px;min-width:180px" aria-label="Saring generasi"><option value="">Semua generasi</option>' + Array.from({ length: maksGen }, (_, i) => '<option value="' + (i + 1) + '">Generasi ' + (i + 1) + '</option>').join('') + '<option value="0">Belum terhubung</option></select>' +
+        '<select class="input" id="kStatus" style="max-width:200px;min-width:170px" aria-label="Saring status"><option value="">Semua status</option><option value="hidup">Masih hidup</option><option value="wafat">Wafat</option></select></div><button class="tombol" id="kTambah">+ Tambah anggota</button></div>' +
+        '<div class="tabel-wadah"><table class="tabel"><thead><tr><th>ID</th><th>Nama</th><th>Gen</th><th>Status</th><th>Orang tua</th><th>Pasangan</th><th class="sel-aksi">Aksi</th></tr></thead><tbody id="kBaris"></tbody></table></div><p class="info-jumlah" id="kInfo" style="margin-top:10px"></p>';
       function tampil() {
         const q = $('#kCari').value.toLowerCase().trim(), gen = $('#kGen').value, st = $('#kStatus').value;
         const l = Sil.daftar.filter((p) => (!q || (p.nama + ' ' + p.id + ' ' + (p.panggilan || '')).toLowerCase().indexOf(q) > -1) &&
@@ -451,7 +461,7 @@
           .sort((a, b) => (a.gen || 99) - (b.gen || 99) || a.id.localeCompare(b.id));
         $('#kBaris').innerHTML = l.map((p) => '<tr><td style="color:var(--redup)">' + esc(p.id) + '</td><td><b style="color:var(--krem);cursor:pointer" data-lihat="' + esc(p.id) + '">' + esc(p.nama) + '</b></td><td>' + (p.gen || '—') + (p.menantu ? ' <small style="color:var(--redup)">(pasangan)</small>' : '') + '</td><td>' + (p.wafat ? '<span class="lencana abu">Wafat</span>' : '<span class="lencana hijau">Hidup</span>') + '</td>' +
           '<td>' + esc(Sil.orangTua(p).map((o) => o.nama).join(' & ') || '—') + '</td><td>' + esc(Sil.pasanganDari(p).map((o) => o.nama).join(', ') || '—') + '</td>' +
-          '<td style="white-space:nowrap"><button class="tombol garis kecil" data-ubah="' + esc(p.id) + '">Ubah</button> <button class="tombol bahaya kecil" data-hapus="' + esc(p.id) + '">Hapus</button></td></tr>').join('');
+          '<td class="sel-aksi">' + grupAksi(ikonAksi('ubah', p.id, p.nama), ikonAksi('hapus', p.id, p.nama)) + '</td></tr>').join('');
         $('#kInfo').textContent = l.length ? '' : 'Tidak ada anggota yang cocok dengan saringan.';
       }
       $('#kCari').addEventListener('input', tampil); $('#kGen').addEventListener('change', tampil); $('#kStatus').addEventListener('change', tampil); tampil();
@@ -496,10 +506,10 @@
         (a.keterangan ? '<div style="font-size:.9rem">“' + esc(a.keterangan) + '”</div>' : '') + '<small style="color:var(--redup)">Nama di silsilah: ' + namaAnggota(a.anggota_id) + '</small>' +
         '<div class="deret-tombol"><button class="tombol ok kecil" data-terima="' + esc(a.no_hp) + '">Terima</button><button class="tombol garis kecil" data-ubah="' + esc(a.no_hp) + '">Periksa & hubungkan</button><button class="tombol bahaya kecil" data-tolak="' + esc(a.no_hp) + '">Tolak</button></div></div>').join('') + '</div>' : '') +
         '<div class="deret-tombol" style="justify-content:space-between;margin-bottom:12px"><h3 style="margin:0">Semua akun</h3><button class="tombol" id="aTambah">+ Buat akun</button></div>' +
-        '<div class="tabel-wadah"><table class="tabel"><thead><tr><th>Nama</th><th>Nomor HP</th><th>Peran</th><th>Status</th><th>Nama di silsilah</th><th>Masuk terakhir</th><th></th></tr></thead><tbody>' +
+        '<div class="tabel-wadah"><table class="tabel"><thead><tr><th>Nama</th><th>Nomor HP</th><th>Peran</th><th>Status</th><th>Nama di silsilah</th><th>Masuk terakhir</th><th class="sel-aksi">Aksi</th></tr></thead><tbody>' +
         l.map((a) => '<tr><td><b style="color:var(--krem)">' + esc(a.nama) + '</b></td><td>' + esc(a.no_hp) + '</td><td>' + (a.peran === 'admin' ? '<span class="lencana emas">Admin</span>' : 'Anggota') + '</td><td>' +
           ({ aktif: '<span class="lencana hijau">Aktif</span>', menunggu: '<span class="lencana emas">Menunggu</span>', nonaktif: '<span class="lencana abu">Nonaktif</span>' }[a.status] || esc(a.status)) + '</td><td>' + namaAnggota(a.anggota_id) + '</td><td style="color:var(--redup)">' + esc(a.login_terakhir || '—') + '</td>' +
-          '<td style="white-space:nowrap"><button class="tombol garis kecil" data-ubah="' + esc(a.no_hp) + '">Ubah</button> <button class="tombol garis kecil" data-reset="' + esc(a.no_hp) + '">Reset PIN</button></td></tr>').join('') + '</tbody></table></div>';
+          '<td class="sel-aksi">' + grupAksi(ikonAksi('ubah', a.no_hp, a.nama), ikonAksi('reset', a.no_hp, a.nama)) + '</td></tr>').join('') + '</tbody></table></div>';
 
       const muatUlang = () => { K.hitungLencanaAdmin(); TAB_FN.akun(w, opsi); };
       function tampilPin(a, pin, judul) {
@@ -551,7 +561,7 @@
     arsip(w) {
       const l = K.S.arsip;
       w.innerHTML = '<div class="deret-tombol" style="justify-content:flex-end;margin-bottom:14px"><button class="tombol" id="rTambah">+ Tambah arsip</button></div><div class="daftar-tumpuk">' +
-        (l.length ? l.map((a) => '<div class="kartu usulan-kepala"><div><span class="label-kecil">' + esc([a.kategori, a.tahun].filter(Boolean).join(' · ')) + (a.tampil === 'tidak' ? ' · disembunyikan' : '') + '</span><h3 style="margin:0">' + esc(a.judul) + '</h3></div><div class="deret-tombol"><a class="tombol hantu kecil" href="#/arsip/' + encodeURIComponent(a.id) + '">Lihat</a><button class="tombol garis kecil" data-ubah="' + esc(a.id) + '">Ubah</button><button class="tombol bahaya kecil" data-hapus="' + esc(a.id) + '">Hapus</button></div></div>').join('') : '<div class="kartu kosong">Belum ada arsip.</div>') + '</div>' +
+        (l.length ? l.map((a) => '<div class="kartu usulan-kepala"><div><span class="label-kecil">' + esc([a.kategori, a.tahun].filter(Boolean).join(' · ')) + (a.tampil === 'tidak' ? ' · disembunyikan' : '') + '</span><h3 style="margin:0">' + esc(a.judul) + '</h3></div>' + grupAksi(ikonAksi('lihat', '#/arsip/' + encodeURIComponent(a.id), a.judul), ikonAksi('ubah', a.id, a.judul), ikonAksi('hapus', a.id, a.judul)) + '</div>').join('') : '<div class="kartu kosong">Belum ada arsip.</div>') + '</div>' +
         '<p class="info-jumlah" style="margin-top:12px">Arsip yang disetel "Sembunyikan" hanya terlihat oleh admin di daftar ini.</p>';
       function form(a) {
         a = a || {};
@@ -590,7 +600,7 @@
       w.innerHTML = '<div class="deret-tombol" style="justify-content:space-between;margin-bottom:14px"><p class="info-jumlah" style="margin:0">Foto "Pilihan utama" tampil lebih dulu di Beranda. Foto "Khusus keluarga" hanya terlihat setelah masuk.</p><button class="tombol" id="fTambah">+ Tambah foto</button></div>' +
         (l.length ? '<div class="kisi-foto">' + l.map((x) => '<div class="kartu" style="padding:0;overflow:hidden"><div style="aspect-ratio:16/9">' + (x.gambar_url ? '<img src="' + esc(x.gambar_url) + '" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy" referrerpolicy="no-referrer">' : KartuBeranda.fotoKosong('Belum ada foto')) + '</div><div style="padding:14px;display:grid;gap:8px"><b style="color:var(--krem)">' + esc(x.judul) + '</b>' +
           '<div class="deret-tombol">' + (x.unggulan === 'ya' ? '<span class="lencana emas">Pilihan utama</span>' : '') + '<span class="lencana ' + (x.akses === 'publik' ? 'hijau' : 'abu') + '">' + (x.akses === 'publik' ? 'Publik' : 'Khusus keluarga') + '</span>' + (x.tampil === 'tidak' ? '<span class="lencana merah">Disembunyikan</span>' : '') + '</div>' +
-          '<div class="deret-tombol"><button class="tombol garis kecil" data-ubah="' + esc(x.id) + '">Ubah</button><button class="tombol bahaya kecil" data-hapus="' + esc(x.id) + '">Hapus</button></div></div></div>').join('') + '</div>'
+          grupAksi(ikonAksi('ubah', x.id, x.judul || x.nama || ''), ikonAksi('hapus', x.id, x.judul || x.nama || '')) + '</div></div>').join('') + '</div>'
           : '<div class="kartu kosong">Belum ada foto di galeri.</div>');
       function form(x) {
         x = x || { akses: 'keluarga', tampil: 'ya', unggulan: 'tidak' };
@@ -639,7 +649,7 @@
           '<div class="deret-tombol">' + (a.tanggal < kini ? '<span class="lencana abu">Sudah lewat</span>' : '<span class="lencana hijau">Akan datang</span>') + (a.tampil === 'tidak' ? '<span class="lencana merah">Disembunyikan</span>' : '') + (a.akses === 'keluarga' ? '<span class="lencana abu">Khusus keluarga</span>' : '') + '</div></div>' +
           '<small style="color:var(--redup)">' + esc(KartuBeranda.tglPanjang(a.tanggal)) + (a.jam ? ' · ' + esc(a.jam) : '') + (a.lokasi ? ' · ' + esc(a.lokasi) : '') + '</small>' +
           '<div style="font-size:.92rem"><b style="color:var(--emas-muda)">' + (a.hadir || 0) + ' kerabat hadir</b>' + (a.daftar_hadir && a.daftar_hadir.length ? ': ' + esc(a.daftar_hadir.join(', ')) : '') + '</div>' +
-          '<div class="deret-tombol"><button class="tombol garis kecil" data-ubah="' + esc(a.id) + '">Ubah</button><button class="tombol bahaya kecil" data-hapus="' + esc(a.id) + '">Hapus</button></div></div>').join('') + '</div>'
+          grupAksi(ikonAksi('ubah', a.id, a.judul || a.nama || ''), ikonAksi('hapus', a.id, a.judul || a.nama || '')) + '</div>').join('') + '</div>'
           : '<div class="kartu kosong">Belum ada agenda.</div>');
       function form(a) {
         a = a || { jenis: 'Agenda Keluarga', akses: 'publik', tampil: 'ya' };
@@ -678,7 +688,7 @@
         (l.length ? '<div class="daftar-tumpuk">' + l.map((x) => '<div class="kartu usulan-item"><div class="usulan-kepala"><div><span class="lencana emas">' + esc(x.jenis) + '</span> <b style="color:var(--krem);margin-left:6px">' + esc(x.judul) + '</b></div>' +
           '<div class="deret-tombol"><span class="lencana ' + (x.akses === 'publik' ? 'hijau' : 'abu') + '">' + (x.akses === 'publik' ? 'Publik' : 'Khusus keluarga') + '</span>' + (x.tampil === 'tidak' ? '<span class="lencana merah">Disembunyikan</span>' : '') + '</div></div>' +
           '<small style="color:var(--redup)">' + esc(tanggal(x.tanggal)) + ' · oleh ' + esc(x.dibuat_oleh || '-') + '</small>' + (x.isi ? '<div style="font-size:.94rem;color:var(--teks);white-space:pre-line">' + esc(x.isi.length > 220 ? x.isi.slice(0, 220) + '…' : x.isi) + '</div>' : '') +
-          '<div class="deret-tombol"><button class="tombol garis kecil" data-ubah="' + esc(x.id) + '">Ubah</button><button class="tombol bahaya kecil" data-hapus="' + esc(x.id) + '">Hapus</button></div></div>').join('') + '</div>'
+          grupAksi(ikonAksi('ubah', x.id, x.judul || x.nama || ''), ikonAksi('hapus', x.id, x.judul || x.nama || '')) + '</div>').join('') + '</div>'
           : '<div class="kartu kosong">Belum ada kabar. Tulis kabar kelahiran, pernikahan, atau berita duka di sini.</div>');
       function form(x) {
         x = x || { jenis: 'Pengumuman', akses: 'keluarga', tampil: 'ya' };

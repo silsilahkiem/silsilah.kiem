@@ -323,7 +323,7 @@
     function pasangUrut(el, st) {
       const tabel = el.closest('table'); if (!tabel) return;
       $$('thead th', tabel).forEach((th, i) => {
-        if (!th.textContent.trim()) return;
+        if (!th.textContent.trim() || th.classList.contains('sel-aksi')) return;
         th.classList.add('adm-urut'); th.tabIndex = 0; th.setAttribute('aria-sort', 'none'); th.title = 'Urutkan menurut ' + th.textContent.trim();
         th.insertAdjacentHTML('beforeend', '<span class="adm-urut-ik" aria-hidden="true"></span>');
         const jalan = () => {

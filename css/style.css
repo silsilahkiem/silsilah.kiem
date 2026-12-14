@@ -719,3 +719,41 @@ button.kartu.arsip { font: inherit; cursor: pointer; width: 100%; }
 .kartu-wajib { border-color: rgba(240, 128, 112, .5) !important; box-shadow: 0 0 0 3px rgba(240, 128, 112, .12); }
 .pilihan-3 label { min-width: 150px; }
 .bahaya-teks { color: #E06A5A !important; }
+
+/* ---------- v2.5.1: daftar pilihan bergaya situs, tombol aksi berikon, perataan ---------- */
+select.input { -webkit-appearance: none; appearance: none; padding-right: 36px !important; cursor: pointer; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23EBD27E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 18px !important; }
+select.input::-ms-expand { display: none; }
+select.input.pilihan-buka { border-color: var(--emas) !important; box-shadow: 0 0 0 3px rgba(217, 184, 76, .22); }
+.pilihan-daftar { position: fixed; z-index: 3000; overflow-y: auto; overscroll-behavior: contain; padding: 6px; border-radius: 14px;
+  background: #0F4637; border: 1px solid rgba(235, 210, 126, .3); box-shadow: 0 18px 44px rgba(0, 0, 0, .45); color: #F4F5F0; font-size: .95rem; animation: pilihMuncul .14s ease-out; }
+.pilihan-daftar.ke-atas { animation-name: pilihMunculAtas; }
+@keyframes pilihMuncul { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes pilihMunculAtas { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.pilihan-opsi { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 9px 12px; border-radius: 10px; cursor: pointer; line-height: 1.35; }
+.pilihan-opsi > span { min-width: 0; overflow-wrap: anywhere; }
+.alat27 select.input, select.input { padding-left: 14px; }
+.pilihan-opsi svg { flex: none; color: var(--emas-muda); }
+.pilihan-opsi.aktif { background: rgba(217, 184, 76, .16); }
+.pilihan-opsi.terpilih { color: var(--emas-muda); font-weight: 700; }
+.pilihan-opsi.mati { opacity: .45; cursor: not-allowed; }
+.pilihan-grup { padding: 10px 12px 4px; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--redup); }
+.pilihan-kosong { padding: 12px; color: var(--redup); }
+.pilihan-daftar.terang { background: #FFFFFF; border-color: #DCE3D8; color: #16352C; box-shadow: 0 18px 44px rgba(7, 53, 43, .18); }
+.pilihan-daftar.terang .pilihan-opsi.aktif { background: #EEF3EC; }
+.pilihan-daftar.terang .pilihan-opsi.terpilih { color: #0D493A; background: #FBF5DF; }
+.pilihan-daftar.terang .pilihan-opsi.terpilih.aktif { background: #F6EDC9; }
+.pilihan-daftar.terang .pilihan-opsi svg { color: #A8862A; }
+.pilihan-daftar.terang .pilihan-grup, .pilihan-daftar.terang .pilihan-kosong { color: #6B7A73; }
+@media (prefers-reduced-motion: reduce) { .pilihan-daftar { animation: none; } }
+
+.aksi-ikon-grup { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.aksi-ikon { width: 38px; height: 38px; display: inline-grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--teks); cursor: pointer; transition: background .15s, color .15s; }
+.aksi-ikon svg { width: 18px; height: 18px; }
+.aksi-ikon:hover { background: rgba(217, 184, 76, .14); color: var(--emas-muda); }
+.aksi-ikon.aksi-hapus:hover { background: rgba(192, 57, 43, .18); color: #F08070; }
+.aksi-ikon:focus-visible { outline: 2px solid var(--emas-muda); outline-offset: 1px; }
+@media (pointer: coarse) { .aksi-ikon { width: 44px; height: 44px; } }
+th.sel-aksi, td.sel-aksi { width: 1%; white-space: nowrap; text-align: center !important; }
+.segmen button { justify-content: center; text-align: center; }
