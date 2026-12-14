@@ -74,7 +74,8 @@ a.kartu:hover, button.kartu:hover { box-shadow: var(--bayang-naik); }
 .hero27-cta { animation: naik .7s .15s var(--mulus) both; }
 .hero27-cta .tombol { min-height: 50px; padding: 12px 22px; }
 .hero27-foto { position: relative; margin: 0; display: grid; place-items: center; animation: naik .8s .1s var(--mulus) both; }
-.hero27-foto img { position: relative; width: min(400px, 100%); height: auto; border-radius: 26px; filter: drop-shadow(0 26px 50px rgba(0, 0, 0, .45)); animation: apung 9s ease-in-out infinite; }
+.hero27-foto { container-type: inline-size; width: min(400px, 100%); justify-self: center; }
+.pk-gambar { position: relative; display: block; width: 100%; height: auto; filter: drop-shadow(0 26px 44px rgba(0, 0, 0, .45)); animation: apung 9s ease-in-out infinite; }
 .hero27-foto-cahaya { position: absolute; width: 86%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(217, 184, 76, .2), transparent 66%); animation: denyut 6s ease-in-out infinite; }
 @keyframes apung { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 
@@ -290,7 +291,7 @@ a.kartu:hover, button.kartu:hover { box-shadow: var(--bayang-naik); }
   .hero27-teks { display: flex; flex-direction: column; align-items: center; }
   .hero27-cta { justify-content: center; }
   .hero27-foto { order: -1; }
-  .hero27-foto img { width: min(300px, 78vw); }
+  .hero27-foto { width: min(320px, 82vw); }
   .stat27 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bento27 { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pohon" "agenda" "milad" "kabar"; }
   .kisah27-kisi { grid-template-columns: minmax(0, 1fr); }
@@ -335,7 +336,7 @@ a.kartu:hover, button.kartu:hover { box-shadow: var(--bayang-naik); }
   .baris27 > svg.ik { grid-column: 3; grid-row: 1 / span 3; }
 }
 @media (max-width: 380px) { .kisi27 { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .hero27-foto img, .hero27-foto-cahaya, .kt27-putar svg { animation: none; } .kt27-teks, .kt27-teks.aktif { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pk-gambar, .hero27-foto-cahaya, .kt27-putar svg { animation: none; } .kt27-teks, .kt27-teks.aktif { transition: none; } }
 
 /* =========================================================
    GENEALOGY EXPLORER (#/pohon)

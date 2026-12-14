@@ -455,6 +455,15 @@ body.mode-admin .modal .fa-kaki { background: #FAFBF7; }
 @media (max-width: 1100px) { .peng-kisi { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .peng-simpan .tombol { width: 100%; justify-content: center; } }
 
+/* ---------- v2.4.1: kartu dashboard sejajar & sama tinggi ---------- */
+.adm-hal-dasbor .adm-kisi-2, .adm-hal-dasbor .adm-kisi-3 { align-items: stretch; }
+.adm-hal-dasbor .adm-kisi-2 > .adm-panel, .adm-hal-dasbor .adm-kisi-3 > .adm-panel { display: flex; flex-direction: column; height: 100%; margin: 0; }
+.adm-hal-dasbor .adm-panel > :not(.adm-panel-kepala) { flex: 1 1 auto; }
+.adm-hal-dasbor #dTindak { display: flex; flex-direction: column; justify-content: center; }
+.adm-hal-dasbor #dTindak > .adm-daftar-ringkas { align-self: stretch; margin-bottom: auto; }
+.adm-hal-dasbor .adm-batang { align-content: start; }
+.adm-hal-dasbor .adm-pintasan { align-content: start; }
+
 /* ---------- Penimpaan otomatis warna gelap → terang (dibangkitkan) ---------- */
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) a:hover { color: var(--krem); }
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) code { background: rgba(18, 53, 44, 0.075); }

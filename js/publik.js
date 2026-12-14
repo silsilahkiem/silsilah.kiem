@@ -32,6 +32,19 @@
     return 'Cabang ' + (i + 1) + ' · ' + c.nama.split(' ')[0];
   }
 
+  // ================= KARTU FOTO LELUHUR (hero) =================
+  // Ganti gambar atau teks alternatif di sini bila kartu diperbarui.
+  const KARTU_LELUHUR = {
+    gambar: 'assets/kartu-leluhur.webp', lebar: 760, tinggi: 1115,
+    alt: 'Warisan Keluarga, Generasi ke Generasi. Foto lama Almh. Tjia Siu Eng Nio dan Alm. Kiem Tek Heng, pangkal silsilah keluarga Kiem.'
+  };
+  function kartuLeluhur() {
+    const k = KARTU_LELUHUR;
+    return '<figure class="hero27-foto"><span class="hero27-foto-cahaya" aria-hidden="true"></span>' +
+      '<img class="pk-gambar" src="' + esc(k.gambar) + '" width="' + k.lebar + '" height="' + k.tinggi + '" alt="' + esc(k.alt) + '" fetchpriority="high">' +
+    '</figure>';
+  }
+
   // ================= KUTIPAN BERGANTI (hero) =================
   // Ubah, tambah, atau hapus baris di sini. Format: [label, teks, sumber]
   const KUTIPAN = [
@@ -105,9 +118,7 @@
         '<div class="deret-tombol hero27-cta">' + ajakan + '</div>' +
         kutipanHero() +
       '</div>' +
-      '<figure class="hero27-foto"><span class="hero27-foto-cahaya" aria-hidden="true"></span>' +
-        '<img src="assets/warisan-keluarga.webp" width="720" height="956" fetchpriority="high" alt="Foto lama Alm. Kiem Tek Heng dan Almh. Tjia Siu Eng Nio dengan tulisan Warisan Keluarga, Generasi ke Generasi">' +
-      '</figure>' +
+      kartuLeluhur() +
     '</div></section>';
 
     if (tertutup) {
