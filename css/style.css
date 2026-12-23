@@ -757,3 +757,11 @@ select.input.pilihan-buka { border-color: var(--emas) !important; box-shadow: 0 
 @media (pointer: coarse) { .aksi-ikon { width: 44px; height: 44px; } }
 th.sel-aksi, td.sel-aksi { width: 1%; white-space: nowrap; text-align: center !important; }
 .segmen button { justify-content: center; text-align: center; }
+
+/* ---------- v2.6.1: tombol tutup (×) selalu tepat di tengah lingkaran ---------- */
+.modal-tutup, .profil-tutup { display: grid; place-items: center; padding: 0; line-height: 0; font-size: 0; transition: background .15s, border-color .15s, color .15s; }
+.modal-tutup svg, .profil-tutup svg { display: block; width: 20px; height: 20px; margin: 0; flex: none; }
+.modal-tutup:hover, .profil-tutup:hover { border-color: var(--emas); color: var(--emas-muda); background: rgba(217, 184, 76, .1); }
+.modal-tutup:focus-visible, .profil-tutup:focus-visible, .ex-tutup:focus-visible { outline: 2px solid var(--emas-muda); outline-offset: 2px; }
+.ex-tutup { padding: 0; line-height: 0; }
+.ex-tutup svg { display: block; margin: 0; }

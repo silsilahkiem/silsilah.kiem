@@ -88,6 +88,14 @@ Admin membuka panel lewat tombol **Panel Admin** di kanan atas situs (atau langs
 - Menu bisa **diciutkan** jadi ikon. Di tablet otomatis berupa ikon, di ponsel menjadi laci yang dibuka dengan tombol ☰.
 - Halaman admin hanya bisa dibuka akun berperan **admin**. Tamu diarahkan ke halaman Masuk, anggota biasa melihat pesan *Akses ditolak*. Server tetap memeriksa ulang setiap perintah.
 
+## D1f. Foto lama di Google Drive (v2.6.1)
+
+Saat foto anggota, galeri, arsip, kabar, atau foto leluhur **diganti**, atau datanya **dihapus**, foto lama otomatis dipindahkan ke **Sampah** Google Drive. Foto dari usulan yang ditolak, atau yang diganti saat usulan diperbaiki, juga ikut dipindahkan. Google mengosongkan Sampah otomatis setelah 30 hari, dan selama itu foto masih bisa dipulihkan.
+
+Yang **tidak** pernah dipindahkan: foto yang masih dipakai di tempat lain, foto di usulan yang masih menunggu, dan berkas di luar folder foto aplikasi (misalnya foto pribadi Anda di Drive yang ditautkan manual).
+
+Foto yang menumpuk dari sebelum versi ini bisa dibersihkan sekali lewat **Panel Admin → Sistem → Pengaturan Website → Penyimpanan foto di Google Drive → Pindahkan foto tak terpakai ke Sampah**. Unggahan yang umurnya kurang dari 1 jam tidak disentuh.
+
 ## D1e. Wewenang rumpun keluarga (v2.6)
 
 Anggota keluarga bisa **langsung menambah, memperbaiki, atau menghapus** data di *rumpun keluarganya sendiri* tanpa menunggu admin. Perubahan untuk cabang keluarga lain tetap menjadi **usulan** yang harus disetujui admin.
@@ -131,7 +139,7 @@ Token disimpan di **Script Properties** (kunci `FONNTE_TOKEN`), tidak di Spreads
 - Jenis usulan: **Tambah anggota**, **Perbaiki data**, **Usulan hubungan keluarga** (ayah/ibu/pasangan), **Perbaikan informasi sejarah** (isi Arsip), dan **Hapus data ganda**.
 - Status: **Menunggu**, **Perlu perbaikan**, **Disetujui**, **Ditolak**. Admin dapat menekan **Minta perbaikan** dengan catatan. Pengusul melihat catatan itu di daftar *Usulan saya*, lalu menekan **Perbaiki usulan** dan mengirim ulang.
 - Server menolak hubungan yang mustahil: ayah tercatat perempuan, ibu tercatat laki-laki, orang tua yang ternyata keturunannya sendiri, atau pasangan yang merupakan orang tua/keturunannya. Pemeriksaan ini juga berlaku untuk admin.
-- Fitur ini membutuhkan **Kode.gs v2.6.0** (v2.4.1 captcha pendaftaran, v2.5.0 keamanan masuk & OTP, v2.6.0 wewenang rumpun keluarga). Tidak ada kolom baru di spreadsheet.
+- Fitur ini membutuhkan **Kode.gs v2.6.1** (v2.4.1 captcha pendaftaran, v2.5.0 keamanan masuk & OTP, v2.6.0 wewenang rumpun keluarga, v2.6.1 pembersihan foto lama). Tidak ada kolom baru di spreadsheet.
 
 ## D2. Galeri, Milad, Agenda & Makam (Beranda)
 

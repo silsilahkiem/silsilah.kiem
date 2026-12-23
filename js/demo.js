@@ -606,12 +606,17 @@
       o.id = 'R' + Date.now(); arsip.push(o); return ok({ id: o.id }, 'Arsip ditambahkan.');
     },
     'arsip.hapus': function (ctx, d) { const i = arsip.findIndex((x) => x.id === d.id); if (i > -1) arsip.splice(i, 1); return ok({}, 'Arsip dihapus.'); },
+    'foto.rapikan': function (ctx, d) {
+      const n = anggota.filter((a) => a.foto_url).length + galeri.length;
+      if (d.jalankan) { KEAM.fotoDibersihkan = true; catat(ctx.akun, 'FOTO_RAPIKAN', '3 foto ke Sampah'); return ok({ total: n, dipakai: n, takTerpakai: 0, ukuranKB: 0, dibuang: 3 }, 'Mode contoh: 3 foto tak terpakai dipindahkan ke Sampah Google Drive.'); }
+      return ok({ total: n + (KEAM.fotoDibersihkan ? 0 : 3), dipakai: n, takTerpakai: KEAM.fotoDibersihkan ? 0 : 3, ukuranKB: KEAM.fotoDibersihkan ? 0 : 118, dibuang: 0 });
+    },
     'pengaturan.simpan': function (ctx, d) {
       Object.keys(pengaturan).forEach((k) => { if (d[k] !== undefined) pengaturan[k] = String(d[k]); });
       return ok({ pengaturan: salin(pengaturan) }, 'Pengaturan tersimpan.');
     }
   };
-  const ADMIN = ['kabar.simpan', 'kabar.hapus', 'log.daftar', 'galeri.simpan', 'galeri.hapus', 'agenda.simpan', 'agenda.hapus', 'usulan.daftar', 'usulan.proses', 'anggota.simpan', 'anggota.hapus', 'akun.daftar', 'akun.simpan', 'akun.resetPin', 'keamanan.status', 'keamanan.simpan', 'keamanan.uji', 'arsip.simpan', 'arsip.hapus', 'pengaturan.simpan'];
+  const ADMIN = ['kabar.simpan', 'kabar.hapus', 'log.daftar', 'galeri.simpan', 'galeri.hapus', 'agenda.simpan', 'agenda.hapus', 'usulan.daftar', 'usulan.proses', 'anggota.simpan', 'anggota.hapus', 'akun.daftar', 'akun.simpan', 'akun.resetPin', 'keamanan.status', 'keamanan.simpan', 'keamanan.uji', 'arsip.simpan', 'arsip.hapus', 'pengaturan.simpan', 'foto.rapikan'];
   const captchaDemo = {};
   const PUBLIK = ['data.muat', 'auth.masuk', 'auth.daftar', 'captcha.baru', 'otp.ulang'];
 

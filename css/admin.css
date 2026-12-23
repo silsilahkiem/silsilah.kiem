@@ -503,6 +503,12 @@ body.mode-admin :is(.adm-utama, .modal, .profil-panel) th.sel-aksi { color: #5E6
 @media (max-width: 1100px) { .adm-ww { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .adm-ww { grid-template-columns: minmax(0, 1fr); } }
 
+/* ---------- v2.6.1: penyimpanan foto ---------- */
+.peng-foto { margin-top: 18px; }
+.peng-foto-isi { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.peng-foto-isi .adm-pantau { flex: 1 1 420px; margin-top: 0; }
+.peng-foto-ket { display: block; margin-top: 12px; color: var(--redup); font-size: .8rem; line-height: 1.5; }
+
 /* ---------- Penimpaan otomatis warna gelap → terang (dibangkitkan) ---------- */
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) a:hover { color: var(--krem); }
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) code { background: rgba(18, 53, 44, 0.075); }

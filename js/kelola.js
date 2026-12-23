@@ -361,7 +361,7 @@
     PROSES_USULAN: ['Proses usulan', 'emas'], USULAN_REVISI: ['Revisi usulan', ''], ANGGOTA_TAMBAH: ['Tambah anggota', 'hijau'], ANGGOTA_UBAH: ['Ubah anggota', 'emas'], ANGGOTA_HAPUS: ['Hapus anggota', 'merah'],
     AKUN_BUAT: ['Buat akun', 'hijau'], AKUN_UBAH: ['Ubah akun', 'emas'], AKUN_RESET_PIN: ['Reset PIN', 'merah'], ARSIP_TAMBAH: ['Tambah arsip', 'hijau'], ARSIP_HAPUS: ['Hapus arsip', 'merah'],
     GALERI_TAMBAH: ['Tambah foto', 'hijau'], GALERI_HAPUS: ['Hapus foto', 'merah'], AGENDA_TAMBAH: ['Tambah agenda', 'hijau'], AGENDA_HAPUS: ['Hapus agenda', 'merah'],
-    KABAR_TAMBAH: ['Terbitkan kabar', 'hijau'], KABAR_UBAH: ['Ubah kabar', 'emas'], KABAR_HAPUS: ['Hapus kabar', 'merah'], PENGATURAN: ['Ubah pengaturan', 'emas'], KEAMANAN: ['Ubah keamanan', 'merah'], OTP_KIRIM: ['Kirim kode OTP', 'abu']
+    KABAR_TAMBAH: ['Terbitkan kabar', 'hijau'], KABAR_UBAH: ['Ubah kabar', 'emas'], KABAR_HAPUS: ['Hapus kabar', 'merah'], PENGATURAN: ['Ubah pengaturan', 'emas'], KEAMANAN: ['Ubah keamanan', 'merah'], OTP_KIRIM: ['Kirim kode OTP', 'abu'], FOTO_RAPIKAN: ['Bersihkan foto', 'abu'], USULAN_RUMPUN: ['Ubah di rumpun', 'hijau']
   };
 
   // ================= Fungsi area kerja admin (dipakai Panel Administrasi) =================
@@ -767,8 +767,31 @@
           '<label class="isian"><span>Waktu kunjungan & adab ziarah</span><textarea class="input" id="gMInfo" style="min-height:120px">' + esc(p.makam_info) + '</textarea><small>Satu baris satu poin. Awali dengan "Judul: isi" untuk membuat judul tebal, misalnya "Waktu ziarah: sewaktu-waktu".</small></label>' +
         '</div></section>' +
       '</div>' +
-      '<div class="peng-simpan"><span>' + (K.IKON.info || '') + 'Kedua kartu disimpan bersama dan langsung berlaku di seluruh situs.</span><button class="tombol" id="gSimpan">' + (K.IKON.simpan || '') + 'Simpan pengaturan</button></div>';
+      '<div class="peng-simpan"><span>' + (K.IKON.info || '') + 'Kedua kartu disimpan bersama dan langsung berlaku di seluruh situs.</span><button class="tombol" id="gSimpan">' + (K.IKON.simpan || '') + 'Simpan pengaturan</button></div>' +
+      '<section class="kartu adm-panel peng-foto"><div class="adm-panel-kepala"><h2>' + (K.IKON.galeri || '') + 'Penyimpanan foto di Google Drive</h2></div>' +
+        '<p class="peng-desk">Saat foto anggota, galeri, arsip, kabar, atau foto leluhur diganti, atau datanya dihapus, foto lama otomatis dipindahkan ke <b>Sampah</b> Google Drive (dikosongkan otomatis oleh Google setelah 30 hari). Foto yang masih dipakai di tempat lain atau masih menunggu persetujuan usulan tidak ikut dipindahkan.</p>' +
+        '<div class="peng-foto-isi"><div class="adm-pantau" id="gFotoStat"><div><b>…</b><span>memeriksa folder foto</span></div></div>' +
+        '<button class="tombol garis" id="gFotoRapikan" disabled>' + (K.IKON.hapus || '') + 'Pindahkan foto tak terpakai ke Sampah</button></div>' +
+        '<small class="peng-foto-ket">Foto yang baru diunggah kurang dari 1 jam tidak disentuh, supaya unggahan yang sedang diisi tidak ikut terhapus. Hanya berkas di folder foto aplikasi yang diperiksa.</small></section>';
       const pl = pemilih($('#gLeluhur'), { nilai: p.leluhur_id, placeholder: 'Cari nama leluhur…' });
+      const statFoto = (d) => {
+        $('#gFotoStat').innerHTML = '<div><b>' + d.total + '</b><span>foto di folder aplikasi</span></div><div><b>' + d.dipakai + '</b><span>masih dipakai</span></div>' +
+          '<div><b>' + d.takTerpakai + '</b><span>tak terpakai' + (d.takTerpakai ? ' (± ' + (d.ukuranKB >= 1024 ? (d.ukuranKB / 1024).toFixed(1) + ' MB' : d.ukuranKB + ' KB') + ')' : '') + '</span></div>';
+        const t = $('#gFotoRapikan'); t.disabled = !d.takTerpakai;
+        t.lastChild.textContent = d.takTerpakai ? 'Pindahkan ' + d.takTerpakai + ' foto tak terpakai ke Sampah' : 'Tidak ada foto tak terpakai';
+      };
+      API.panggil('foto.rapikan', {}).then((r) => { if (r.success) statFoto(r.data); else $('#gFotoStat').innerHTML = '<div><b>—</b><span>' + esc(r.message) + '</span></div>'; });
+      $('#gFotoRapikan').onclick = async (e) => {
+        const t = e.currentTarget;
+        if (!(await K.konfirmasi('Pindahkan foto tak terpakai ke Sampah?', 'Foto yang tidak dipakai di silsilah, galeri, arsip, kabar, maupun usulan yang menunggu akan dipindahkan ke Sampah Google Drive. Masih bisa dipulihkan dari Sampah selama 30 hari.', 'Pindahkan ke Sampah', true))) return;
+        let r2 = null;
+        await sibuk(t, async () => {
+          const r = await API.panggil('foto.rapikan', { jalankan: true });
+          notif(r.message || 'Selesai.', !r.success);
+          r2 = await API.panggil('foto.rapikan', {});
+        });
+        if (r2 && r2.success) statFoto(r2.data);   // setelah tombol selesai "sibuk", supaya status aktif/nonaktifnya benar
+      };
       $('#gSimpan').onclick = (e) => sibuk(e.currentTarget, async () => {
         const res = await API.panggil('pengaturan.simpan', { nama_situs: $('#gNama').value, subjudul: $('#gSub').value, sambutan: $('#gSambut').value, leluhur_id: pl.get(), pohon_publik: ($('input[name=gPub]:checked') || {}).value, kontak_admin: $('#gKontak').value, makam_judul: $('#gMJudul').value, makam_alamat: $('#gMAlamat').value, makam_maps: $('#gMMaps').value, makam_info: $('#gMInfo').value });
         notif(res.message, !res.success); if (res.success) await K.muatData(true);

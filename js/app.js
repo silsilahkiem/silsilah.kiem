@@ -37,7 +37,7 @@
     opsi = opsi || {};
     const m = $('#modal'), k = $('#modalKotak');
     k.className = 'modal-kotak' + (opsi.lebar ? ' lebar' : '');
-    k.innerHTML = '<button class="modal-tutup" data-tutup-modal aria-label="Tutup">×</button>' + html;
+    k.innerHTML = '<button type="button" class="modal-tutup" data-tutup-modal aria-label="Tutup" title="Tutup">' + IKON.silang + '</button>' + html;
     m.hidden = false; document.body.style.overflow = 'hidden';
     setTimeout(() => { const f = k.querySelector('input:not([type=hidden]),select,textarea'); if (f && !opsi.tanpaFokus) f.focus(); }, 60);
     return k;
@@ -248,7 +248,7 @@
     if (p.wafat) lencana.push('<span class="lencana abu">Telah wafat</span>');
 
     pn.innerHTML =
-      '<div class="profil-kepala"><button class="profil-tutup" data-tutup aria-label="Tutup">×</button>' + avatar(p) +
+      '<div class="profil-kepala"><button type="button" class="profil-tutup" data-tutup aria-label="Tutup" title="Tutup">' + IKON.silang + '</button>' + avatar(p) +
       '<h2 id="profilNama">' + esc(Sil.sebutan(p)) + '</h2>' + (p.panggilan ? '<div style="color:var(--redup);margin-bottom:8px">“' + esc(p.panggilan) + '”</div>' : '') +
       '<div class="deret-tombol" style="justify-content:center">' + lencana.join('') + '</div></div>' +
       '<div class="profil-badan">' +
