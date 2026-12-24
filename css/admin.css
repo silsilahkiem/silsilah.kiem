@@ -509,6 +509,11 @@ body.mode-admin :is(.adm-utama, .modal, .profil-panel) th.sel-aksi { color: #5E6
 .peng-foto-isi .adm-pantau { flex: 1 1 420px; margin-top: 0; }
 .peng-foto-ket { display: block; margin-top: 12px; color: var(--redup); font-size: .8rem; line-height: 1.5; }
 
+/* ---------- v2.6.2: tombol pohon di HP menempel di bawah, tidak menutupi pohon ---------- */
+@media (max-width: 760px) {
+  .adm-pohon .pohon-dock { top: auto !important; bottom: 10px; height: auto; }
+}
+
 /* ---------- Penimpaan otomatis warna gelap → terang (dibangkitkan) ---------- */
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) a:hover { color: var(--krem); }
 body.mode-admin :is(.adm-utama, .modal, .profil-panel) code { background: rgba(18, 53, 44, 0.075); }
