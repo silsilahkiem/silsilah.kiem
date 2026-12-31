@@ -765,3 +765,7 @@ th.sel-aksi, td.sel-aksi { width: 1%; white-space: nowrap; text-align: center !i
 .modal-tutup:focus-visible, .profil-tutup:focus-visible, .ex-tutup:focus-visible { outline: 2px solid var(--emas-muda); outline-offset: 2px; }
 .ex-tutup { padding: 0; line-height: 0; }
 .ex-tutup svg { display: block; margin: 0; }
+
+/* v2.6.5: nomor HP di form Masuk & Daftar rata tengah, sejajar dengan kolom PIN */
+.input-hp { text-align: center; font-size: 1.15rem !important; font-weight: 600; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.input-hp::placeholder { letter-spacing: .04em; font-weight: 500; }

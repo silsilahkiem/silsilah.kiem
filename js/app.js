@@ -551,7 +551,7 @@
     if (Sesi.token && !wajib) { location.hash = '#/akun'; return; }
     main.innerHTML = '<div class="halaman-masuk"><div class="kartu kartu-masuk"><div class="kepala-kartu"><img src="assets/logo.png" alt=""><h2>Masuk</h2><p>' +
       (wajib ? 'Silsilah ini hanya untuk keluarga. Masuk dengan nomor HP yang sudah terdaftar.' : 'Gunakan nomor HP yang terdaftar dan PIN Anda (6–12 angka).') + '</p></div>' +
-      '<form class="form" id="fMasuk"><label class="isian"><span>Nomor HP</span><input class="input" name="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xx xxxx xxxx" required></label>' +
+      '<form class="form" id="fMasuk"><label class="isian"><span>Nomor HP</span><input class="input input-hp" name="hp" type="tel" inputmode="tel" autocomplete="tel" placeholder="08xx xxxx xxxx" required></label>' +
       '<label class="isian"><span>PIN</span><input class="input input-pin" name="pin" type="password" inputmode="numeric" pattern="\\d{6,12}" minlength="6" maxlength="12" autocomplete="current-password" placeholder="••••••" required></label>' +
       htmlCaptcha('m', true) +
       '<button class="tombol" type="submit">Masuk</button></form>' +
@@ -606,7 +606,7 @@
     if (Sesi.token) { location.hash = '#/akun'; return; }
     main.innerHTML = '<div class="halaman-masuk"><div class="kartu kartu-masuk" style="width:min(520px,100%)"><div class="kepala-kartu"><img src="assets/logo.png" alt=""><h2>Daftar sebagai keluarga</h2><p>Admin keluarga akan memeriksa pendaftaran Anda sebelum akun bisa dipakai.</p></div>' +
       '<form class="form" id="fDaftar"><label class="isian"><span>Nama lengkap</span><input class="input" name="nama" required maxlength="80"></label>' +
-      '<label class="isian"><span>Nomor HP (WhatsApp)</span><input class="input" name="hp" type="tel" inputmode="tel" placeholder="08xx xxxx xxxx" required></label>' +
+      '<label class="isian"><span>Nomor HP (WhatsApp)</span><input class="input input-hp" name="hp" type="tel" inputmode="tel" placeholder="08xx xxxx xxxx" required></label>' +
       '<div class="form-2"><label class="isian"><span>Buat PIN (6–12 angka)</span><input class="input input-pin" name="pin" type="password" inputmode="numeric" minlength="6" maxlength="12" pattern="\\d{6,12}" autocomplete="new-password" aria-describedby="dPinInfo" required></label>' +
       '<label class="isian"><span>Ulangi PIN</span><input class="input input-pin" name="pin2" type="password" inputmode="numeric" minlength="6" maxlength="12" pattern="\\d{6,12}" autocomplete="new-password" required></label></div>' +
       '<small class="info-pin" id="dPinInfo">' + IKON.perisai + 'Jangan pakai tanggal lahir, nomor HP, atau angka berurutan/berulang seperti 123456 atau 121212.</small>' +
